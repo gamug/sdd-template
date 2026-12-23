@@ -174,17 +174,19 @@ AGENT_TIERS_QUESTION = """
   - A weak first review can miss defects. Mutation checks and, except on trivial tasks, a stronger later round reduce this.
   - A wrong split by the Manager reaches every task. That is why it runs on the strong tier and the final round compares the code with the design.
   - More agents mean more runs per Work Item, so the cost can rise. Each pull request records the cost per agent.
-- **What it needs from the client**: it must start agents on a chosen model. If it does not let an agent start other agents, the main session starts them for the Manager and the rules stay the same. If it cannot choose a model per agent, recommend `false` instead and say why.
+- **What it needs from the client**: it must start agents on a chosen model. If it does not let an agent start other agents, the main session starts them for the Manager and the rules stay the same. If it cannot choose a model per agent, `false` is recommended.
 
-Then ask for `agents.enabled`: `true` (recommended) adds the "Agent tiers" section to the constitution and approves the spending on these agents; `false` adds nothing, and one session does the work under the other rules. Never write `true` because it is recommended: the user must choose it.
+Then ask for `agents.enabled`: `true` (recommended, unless the client cannot choose a model per agent; then put `false` first, mark it recommended, and say why) adds the "Agent tiers" section to the constitution and approves the spending on these agents; `false` adds nothing: there are no tiers or design agents, and the other rules, including a new reviewer session for each pull request, still apply. Never write `true` because it is recommended: the user must choose it.
 
-Only after `true`, ask for the model of each tier. The answer is one line per tier, such as `strong: <model>`, with the model names the client accepts; two tiers may share a model. Do not suggest a model you cannot confirm the client offers. When a model comes from a provider the coding agent does not already use, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both.
+Always ask this question with the material above, even when PRODUCT.md states a value; do not fill `agents.*` in step 1.
+
+Only after `true`, ask for the model of each tier. The answer is one line per tier, such as `strong: <model>`, with the model names the client accepts; two tiers may share a model. Do not suggest a model you cannot confirm the client offers. When an answered model comes from a provider the coding agent does not already use, add a `Proposed` ADR to `adr.md` and ask once more, naming the model and the ADR, so one decision answers both.
 
 Record every answer with source `user, YYYY-MM-DD`. After `false`, leave the three `agents.tiers` keys and their rows empty.
 
 """
 
-TASK_LINES_BLOCK = """When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `FR-002` onward also carries the two lines below, filled in by the design. Without that section, leave both out. Tasks of a Work Item that had already started when the section was turned on do not carry them.
+TASK_LINES_BLOCK = """When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `FR-002` onward also carries the two lines below once its Work Item is designed; they are not filled in before the design. Without that section, leave both out. Tasks of a Work Item that had already started when the section was turned on do not carry them.
 
 ```text
 - **Tier:** cheap, medium, or strong (`medium` when Trivial is yes); one-line reason
