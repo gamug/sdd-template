@@ -655,10 +655,14 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
         section = rendered.split("## Executable commands\n")[1].split("\n## ")[0]
-        self.assertIn("A CI run takes no more than 5 minutes", section)
-        self.assertIn("The agent checks the duration of the CI runs on the pull requests it works on.", section)
-        self.assertIn("The developer chooses: the agent does not change CI, or remove, skip or weaken a test, on its own.", section)
-        self.assertIn("Exceeding the limit does not by itself block a merge.", section)
+        self.assertIn(
+            "- A CI run takes no more than 5 minutes, measured from the start of its first job to the end of its last, excluding queue time. The agent checks the duration of the CI runs on its pushes and pull requests.\n",
+            section,
+        )
+        self.assertIn(
+            "- When a run takes longer, the agent tells the developer in the same session, with the measured time, the slowest jobs or steps, and at least two ways to shorten the run with what each costs. The developer chooses: the agent does not change CI, or remove, skip or weaken a test, on its own. Exceeding the limit does not by itself block a merge.\n",
+            section,
+        )
 
     def test_rendered_constitution_does_not_reference_the_skill(self):
         # The skill only starts the project; what it generates must stand alone.
