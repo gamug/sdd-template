@@ -18,7 +18,7 @@ These answers feed the project constitution through root `config.yaml`.
 
 - **Version control**: [Integration branch, whether direct commits to it are allowed, the policy for unrelated work on an in-flight pull request, and the minimum review rounds per pull request (2 or more)]
 - **Commits**: [The hook that enforces the template's commit convention (Conventional Commits with the `[FR][WI][TASK]` suffix), the secret scanner that hooks and CI run, and the line that ends every commit message and every pull request description (leave empty for none)]
-- **CI**: [The ordered quality gates. They run in the inherited `.github/workflows/validators.yml`, which is the project's CI file]
+- **CI**: [The ordered quality gates. They run in the inherited `.github/workflows/validators.yml`, which is the project's CI file, including `python scripts/validate_sdd.py tracking`]
 - **Tool configuration**: [The canonical configuration file per tool and the test layout / fixture policy]
 - **Coding agent**: [Framework, instruction file (e.g. `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`), its init command, whether it is tracked in Git, and the files it must reference]
 - **Agent limits**: [Changes that require approval before scope expansion, the destructive-history boundary, and whether agents leave the working tree on the pushed PR branch]

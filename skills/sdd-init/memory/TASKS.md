@@ -70,7 +70,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-002
 - **Depends on:** TASK-006
 - **Acceptance criteria:** AC-FR001-02
-- **Action:** This task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file.
+- **Action:** This task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it.
 
 ### TASK-008 — Validate config.yaml
 
@@ -98,7 +98,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-003
 - **Depends on:** TASK-009
 - **Acceptance criteria:** AC-FR001-03
-- **Action:** Create or update `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and `.sdd/CHANGELOG.md` to match the approved `docs/PRODUCT.md` and preserve traceability. Keep `FR-001` and its Work Items as the initialization requirement and add the product requirements from `docs/PRODUCT.md`, which are numbered from `FR-002`. Carry this task register into `.sdd/TASKS.md` without WI-001, WI-002, and WI-003: this task completes the last of them, so record all three in `.sdd/CHANGELOG.md` with `PRs: none`, list them in the `Completed Work Items` line, and set their `Status` to `done` in `.sdd/PLAN.md`. WI-004 to WI-006 stay open. Progress is tracked there from now on. Finish with `validate_config.py render --verify`.
+- **Action:** Create or update `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and `.sdd/CHANGELOG.md` to match the approved `docs/PRODUCT.md` and preserve traceability. Keep `FR-001` and its Work Items as the initialization requirement and add the product requirements from `docs/PRODUCT.md`, which are numbered from `FR-002`. Carry this task register into `.sdd/TASKS.md` without WI-001, WI-002, and WI-003: this task completes the last of them, so record all three in `.sdd/CHANGELOG.md` with `PRs: none`, list them in the `Completed Work Items` line, and set their `Status` to `done` in `.sdd/PLAN.md`. WI-004 to WI-006 stay open. Progress is tracked there from now on. Finish with `validate_config.py render --verify` and `python "$SKILL_DIR/scripts/validate_sdd.py" tracking`; both must pass.
 
 ## WI-004 — Create folders and non-programmatic dependencies
 
@@ -150,7 +150,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-006
 - **Depends on:** TASK-014
 - **Acceptance criteria:** AC-FR001-06
-- **Action:** Create `scripts/init.sh` or the approved equivalent to reproduce the environment from a clean checkout. Configure the project's pre-commit hook (the configured `quality.commit_hook`, which also enforces the commit convention) and its CI workflow with the project's own quality gates. The discovery and configuration validators serve initialization only; they are run during WI-001 to WI-003 and are not part of the project's hook or CI.
+- **Action:** Create `scripts/init.sh` or the approved equivalent to reproduce the environment from a clean checkout. Configure the project's pre-commit hook (the configured `quality.commit_hook`, which also enforces the commit convention) and its CI workflow with the project's own quality gates. Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py` unchanged and run `python scripts/validate_sdd.py tracking` as a CI step, on pull requests and on pushes to the integration branch. It needs only Python 3.10 or later: a CI job that runs it sets up Python 3.10 or later if it does not already have it. The discovery and configuration validators serve initialization only; they are run during WI-001 to WI-003 and are not part of the project's hook or CI.
 
 ### TASK-016 — Verify reproducibility and document recovery
 

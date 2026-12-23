@@ -100,6 +100,13 @@ Each criterion uses the constitution's executable GIVEN-WHEN-THEN form. A criter
     THEN it reports an actionable error
   ```
 
+  ```gherkin
+  SCENARIO: Work Item closing enforced
+    GIVEN the project's CI is configured
+    WHEN a finished Work Item is still in `.sdd/TASKS.md`
+    THEN `validate_sdd.py tracking` fails the CI run
+  ```
+
 ## Traceability
 
 - FR-001 contains WI-001 through WI-006.
