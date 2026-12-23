@@ -43,7 +43,7 @@ DEPENDS = re.compile(r"\*\*Depends on:\*\*(.*)")
 COVERED = re.compile(r"\*\*(?:Parent|Also covers|Acceptance criteria):\*\*(.*)")
 REQUIREMENT_HEADING = re.compile(r"[\W_]*(FR-[0-9]{3})(?![0-9])")
 CRITERION = re.compile(r"\bAC-FR[0-9]{3}-[0-9]{2}\b")
-APPROVAL_ROW = re.compile(r"\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|([^|]*)\|")
+APPROVAL_ROW = re.compile(r" {0,3}\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|([^|]*)\|")
 # Elements that never have an end tag.
 VOID = frozenset("area base br col embed hr img input link meta source track wbr".split())
 
@@ -299,6 +299,9 @@ def tracking(root):
 class Page(HTMLParser):
     """The IDs a page covers and its first unbalanced tag."""
 
+    # Their content is text. Older Python versions read tags in the last two.
+    CDATA_CONTENT_ELEMENTS = ("script", "style", "textarea", "title")
+
     def __init__(self, text):
         super().__init__()
         self.covers, self.open, self.error = [], [], None
@@ -404,8 +407,11 @@ def check_approvals(plan, kind, status, views, approved, errors, notes):
         own = [other for other in depends if kind.get(other) == "design"]
         # A later design Work Item may have set approved pages back to pending.
         later = [i for i in plan if kind[i] == "design" and status[i] == "in progress" and i not in own]
-        excused = later if own and all(status[i] == "done" for i in own) else []
+        if not own or any(status[i] != "done" for i in own):
+            later = []
         for path in [CHOICES] + shown:
+            # design-choices.html names no requirement: it belongs to every design Work Item.
+            excused = [i for i in later if path == CHOICES or covered(plan[i]) & set(views[path].covers)]
             if path not in approved:
                 waiting.setdefault((path, ", ".join(excused)), []).append(ident)
     for (path, later), items in waiting.items():
@@ -435,14 +441,23 @@ def design(root):
     for ident, values in requirements.items():
         if ident != "FR-001" and values not in (["yes"], ["no"]):
             errors.append("%s in .sdd/SPEC.md needs one line '**Interface:** yes' or '**Interface:** no'" % ident)
-    kind, status = {}, {}
+    kind, status, earlier = {}, {}, []
     for ident, item in plan.items():
         values = item.values(INTERFACE_WORK)
         kind[ident], status[ident] = "".join(values), "".join(item.values(STATUS))
-        # A Work Item that started before the section existed has no line.
-        optional = status[ident] != "pending" or "FR-001" in covered(item)
-        if values not in (["design"], ["code"], ["none"]) and (values or not optional):
-            errors.append("%s in .sdd/PLAN.md needs one line '**Interface work:**' with design, code, or none" % ident)
+        started = status[ident] in ("in progress", "done")
+        initial = covered(item) == {"FR-001"}
+        if (values == ["earlier"] and started) or (not values and status[ident] == "done" and not initial):
+            earlier.append(ident)
+        elif values not in (["design"], ["code"], ["none"]) and (values or not initial):
+            errors.append(
+                "%s in .sdd/PLAN.md needs one line '**Interface work:**' with design, code, or none "
+                "(earlier only if it started before the Interface design section was turned on)" % ident
+            )
+    if earlier:
+        notes.append(
+            "Not checked, right only if started before the Interface design section was turned on: " + ", ".join(earlier)
+        )
 
     for path, page in views.items():
         if not any(re.fullmatch(r"FR-[0-9]{3}", ident) for ident in page.covers):

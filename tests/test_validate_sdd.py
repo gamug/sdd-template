@@ -356,10 +356,10 @@ SPEC = "# Specification\n\n" + "".join(
 )
 
 
-def design_item(number, work=None, status="done", parent="FR-002", depends="none"):
+def design_item(number, work=None, status="done", parent="FR-002", depends="none", more=""):
     line = "**Interface work:** %s\n" % work if work else ""
-    return "### WI-%s — Item\n\n**Parent:** %s\n**Depends on:** %s\n%s**Status:** %s\n\n" % (
-        number, parent, depends, line, status
+    return "### WI-%s — Item\n\n**Parent:** %s\n%s**Depends on:** %s\n%s**Status:** %s\n\n" % (
+        number, parent, more, depends, line, status
     )
 
 
@@ -530,6 +530,7 @@ class DesignTest(unittest.TestCase):
             '<svg viewBox="0 0 1 1"><g><path/></g><rect/></svg><svg/>\n'
             "<script>var a = '</p>';</script>\n"
             "<!-- <p> -->\n"
+            "<textarea><p></textarea><title>a <b> c</title>\n"
             "<DIV><P>a</p></Div>"
         )
         self.put(INDEX, html(body))
@@ -561,6 +562,12 @@ class DesignTest(unittest.TestCase):
                         self.put(DECISIONS, text)
                     self.fails(*messages)
 
+    def test_approval_row_indented_up_to_three_spaces(self):
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, "   " + A_ROW))
+        self.check(PASSED)
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, "    " + A_ROW))
+        self.fails(needs_approval(PAGE_A))
+
     def test_pending_code_needs_no_approval(self):
         self.put(".sdd/PLAN.md", design_plan(code="pending"))
         self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, PENDING_A))
@@ -587,6 +594,16 @@ class DesignTest(unittest.TestCase):
         self.put(".sdd/PLAN.md", design_plan(extra=design_item("012", "design", "done")))
         self.fails(needs_approval(PAGE_A))
 
+    def test_redesign_excuses_only_the_pages_of_its_requirements(self):
+        self.put(DECISIONS, decisions(INDEX_ROW, row("design-choices.html", "pending", "N/A", "N/A"), PENDING_A))
+        skip = "[SKIP] %s: allowed while WI-012 is in progress"
+        other = design_item("012", "design", "in progress", "FR-003")
+        self.put(".sdd/PLAN.md", design_plan(extra=other))
+        self.check(skip % unapproved(CHOICES), "[FAIL] " + needs_approval(PAGE_A), code=1)
+        also = design_item("012", "design", "in progress", "FR-003", more="**Also covers:** FR-002\n")
+        self.put(".sdd/PLAN.md", design_plan(extra=also))
+        self.check(skip % unapproved(CHOICES), skip % unapproved(PAGE_A), PASSED)
+
     # 9
     def test_screens_older_than_the_section(self):
         self.put(".sdd/SPEC.md", SPEC + "### FR-004 — Old\n\n**Interface:** yes\n")
@@ -611,15 +628,33 @@ class DesignTest(unittest.TestCase):
                 self.fails("FR-003 in " + line)
 
     def test_work_item_lines(self):
-        line = "WI-009 in .sdd/PLAN.md needs one line '**Interface work:**' with design, code, or none"
-        for work, status in ((None, "pending"), ("ui", "pending"), ("ui", "done")):
+        line = (
+            "WI-009 in .sdd/PLAN.md needs one line '**Interface work:**' with design, code, or none "
+            "(earlier only if it started before the Interface design section was turned on)"
+        )
+        cited = "**Acceptance criteria:** AC-FR001-01\n"
+        for work, status, more in (
+            (None, "pending", ""),
+            (None, "in progress", ""),
+            (None, "pending", cited),
+            (None, "in progress", cited),
+            ("ui", "pending", ""),
+            ("ui", "done", ""),
+            ("earlier", "pending", ""),
+        ):
+            with self.subTest(work=work, status=status, more=more):
+                self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", work, status, more=more)))
+                self.fails(line)
+
+    def test_work_items_that_are_not_checked_are_listed(self):
+        note = "[SKIP] Not checked, right only if started before the Interface design section was turned on: "
+        for work, status in ((None, "done"), ("earlier", "in progress"), ("earlier", "done")):
             with self.subTest(work=work, status=status):
                 self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", work, status)))
-                self.fails(line)
-        for status in ("in progress", "done"):
-            with self.subTest(missing_on=status):
-                self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", None, status)))
-                self.check(PASSED)
+                self.check(note + "WI-009", PASSED)
+        two = design_item("009", None, "done") + design_item("010", "earlier", "in progress")
+        self.put(".sdd/PLAN.md", design_plan(extra=two))
+        self.check(note + "WI-009, WI-010", PASSED)
 
     # 11
     def test_page_that_is_not_utf8(self):
