@@ -39,6 +39,39 @@ UX_STORIES = """# UX stories
 - **Screens**: [File names in `screens/`, or `pending` until they exist]
 """
 
+PREPARE = """
+
+1. Copy into `docs/design/` every file of [`templates/design/`](../templates/design/) that does not exist there yet, except `screens/screen.html`. Never copy over an existing file: it holds the user's answers, choices, or approvals.
+2. Write one block for every story in `docs/PRODUCT.md` whose `Interface` line names a requirement. Keep the story's `US-nnn` ID and add the acceptance-criteria IDs from `.sdd/SPEC.md`. When `docs/PRODUCT.md` has no `Interface` lines, use the stories of the requirements marked `**Interface:** yes` in `.sdd/SPEC.md`.
+3. A story found later takes the next free `US-nnn` ID, counting both files. It names an existing requirement; when there is none, the user first decides whether to add one to `.sdd/SPEC.md`.
+
+---
+
+"""
+
+BUILD = """
+
+Fill in the files in `docs/design/`, replacing every `[...]` placeholder and example ID. For each new screen, copy `screens/screen.html` from `templates/design/` to `docs/design/screens/<name>.html`, never over an existing file.
+
+| File | Content |
+| :--- | :--- |
+| `index.html` | A link to every screen view, and each main flow as an ordered list of links to a screen and its state |
+| `screens/<name>.html` | One screen with the sections `filled`, `empty`, `loading`, and `error` |
+| `design-choices.html` | The colours, type, spacing, and components |
+| `design.css` | The values behind `design-choices.html`, used by every page |
+| `decisions.md` | The user's answers, and one approval row for every HTML page |
+
+- In the approval table of `decisions.md`, give each new screen view its own `pending` row in place of the `screens/screen.html` row. Keep no row for a page that does not exist.
+- Each screen view lists the story, requirement, and acceptance-criteria IDs it covers in its `sdd-covers` element, separated by spaces.
+- When a screen cannot have a state, keep its section and write the reason in it.
+- Pages open from the disk without a build step or a network connection: no remote fonts, scripts, or images. The data in them is invented.
+- For a text interface, draw each state inside a `<pre>` element. For a mobile or desktop app, draw the screen at its real size.
+- When something to draw is not settled by an answer, ask; do not invent it.
+
+---
+
+"""
+
 SESSION = """
 
 Tell the user at the start that the session is long, and that it can stop and continue on another day because every answer is written down.
@@ -174,6 +207,11 @@ class DesignTemplatesTest(unittest.TestCase):
 
     def test_ux_stories_template(self):
         self.assertEqual(read(path_of("ux-stories.md")), UX_STORIES)
+
+    def test_guide_never_copies_over_the_users_files(self):
+        guide = read(GUIDE)
+        self.assertEqual(section(guide, "## 1. Prepare"), PREPARE)
+        self.assertEqual(section(guide, "## 3. Build the Pages"), BUILD)
 
     def test_guide_session_and_approval(self):
         guide = read(GUIDE)

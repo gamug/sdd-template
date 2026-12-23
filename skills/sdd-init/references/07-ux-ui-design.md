@@ -8,7 +8,7 @@ This guide is for the design Work Item, which exists only when the project has a
 
 ## 1. Prepare
 
-1. Copy `ux-stories.md` from [`templates/design/`](../templates/design/) to `docs/design/`.
+1. Copy into `docs/design/` every file of [`templates/design/`](../templates/design/) that does not exist there yet, except `screens/screen.html`. Never copy over an existing file: it holds the user's answers, choices, or approvals.
 2. Write one block for every story in `docs/PRODUCT.md` whose `Interface` line names a requirement. Keep the story's `US-nnn` ID and add the acceptance-criteria IDs from `.sdd/SPEC.md`. When `docs/PRODUCT.md` has no `Interface` lines, use the stories of the requirements marked `**Interface:** yes` in `.sdd/SPEC.md`.
 3. A story found later takes the next free `US-nnn` ID, counting both files. It names an existing requirement; when there is none, the user first decides whether to add one to `.sdd/SPEC.md`.
 
@@ -38,16 +38,17 @@ Ask about all of these:
 
 ## 3. Build the Pages
 
-Copy the other files from `templates/design/` and replace every `[...]` placeholder and example ID.
+Fill in the files in `docs/design/`, replacing every `[...]` placeholder and example ID. For each new screen, copy `screens/screen.html` from `templates/design/` to `docs/design/screens/<name>.html`, never over an existing file.
 
 | File | Content |
 | :--- | :--- |
 | `index.html` | A link to every screen view, and each main flow as an ordered list of links to a screen and its state |
-| `screens/<name>.html` | One screen with the sections `filled`, `empty`, `loading`, and `error`; copy `screens/screen.html` for each one and delete the original |
+| `screens/<name>.html` | One screen with the sections `filled`, `empty`, `loading`, and `error` |
 | `design-choices.html` | The colours, type, spacing, and components |
 | `design.css` | The values behind `design-choices.html`, used by every page |
 | `decisions.md` | The user's answers, and one approval row for every HTML page |
 
+- In the approval table of `decisions.md`, give each new screen view its own `pending` row in place of the `screens/screen.html` row. Keep no row for a page that does not exist.
 - Each screen view lists the story, requirement, and acceptance-criteria IDs it covers in its `sdd-covers` element, separated by spaces.
 - When a screen cannot have a state, keep its section and write the reason in it.
 - Pages open from the disk without a build step or a network connection: no remote fonts, scripts, or images. The data in them is invented.
