@@ -334,7 +334,8 @@ class DiscoveryTest(unittest.TestCase):
         )
 
     def test_no_interface_needs_no_interface_lines(self):
-        for value in ("none", "`none`", "None", "none.", "`none`.", "`none.`"):
+        for value in ("none", "`none`", "None", "none.", "`none`.", "`none.`",
+                      "**none**", "_none_", "**none**.", "*none.*"):
             product = self.sample.replace(INTERFACE_LINE, "")
             product = product.replace(USER_INTERFACE, f"- **User interface**: {value}\n")
             result = self.validate(self.approved(product))
@@ -343,7 +344,7 @@ class DiscoveryTest(unittest.TestCase):
 
     def test_user_interface_line_must_be_none_or_kinds(self):
         message = "[FAIL] 'User interface' must be 'none', or kinds separated by commas"
-        for value in ("yes", "yes.", "", ".", "none, web pages"):
+        for value in ("yes", "yes.", "", ".", "**yes**"):
             with self.subTest(value=value):
                 product = self.with_line(USER_INTERFACE, f"- **User interface**: {value}\n")
                 self.assertFails(self.validate(product), message)
@@ -355,6 +356,57 @@ class DiscoveryTest(unittest.TestCase):
         result = self.validate(product)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("[PASS] User interface: web pages, dashboard;", result.stdout)
+
+    def test_none_with_more_text_fails_on_the_user_interface_line(self):
+        message = "[FAIL] 'User interface' starts with 'none' but has more text: write 'none' alone, or list the kinds"
+        for value in ("none (CLI only)", "**none** (CLI only)", "_none_ (CLI only)", "None. CLI only", "none, web pages"):
+            with self.subTest(value=value):
+                product = self.sample.replace(INTERFACE_LINE, "")
+                product = product.replace(USER_INTERFACE, f"- **User interface**: {value}\n")
+                result = self.validate(self.approved(product))
+                self.assertFails(result, message)
+                self.assertNotIn("US-001: needs one 'Interface' line", result.stdout)
+
+    def test_emphasis_is_not_part_of_a_kind(self):
+        product = self.with_line(USER_INTERFACE, "- **User interface**: **web pages**, _dashboard_\n")
+        result = self.validate(product)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[PASS] User interface: web pages, dashboard;", result.stdout)
+
+    def test_misshapen_user_interface_line_fails(self):
+        message = "[FAIL] Write the line as '- **User interface**: <kinds or none>', not: "
+        for line in (
+            "- User interface: web pages",
+            "- **User interfaces**: web pages",
+            "* User Interfaces : none",
+            "- __User interface__: web pages",
+            "- *User interface:* web pages",
+            "1. **User interface**: web pages",
+        ):
+            with self.subTest(line=line):
+                product = self.with_line(USER_INTERFACE, line + "\n")
+                self.assertFails(self.validate(product), message + line)
+                self.assertFails(self.validate(product, "--draft"), message + line)
+        both = self.with_line(USER_INTERFACE, USER_INTERFACE + "- User interface: none\n")
+        self.assertFails(self.validate(both), message + "- User interface: none")
+
+    def test_prose_about_user_interfaces_is_not_the_line(self):
+        for text in (
+            "User interfaces: the researchers have two today.",
+            "- The user interface: a chart.",
+            "- **User interface goals**: fast charts.",
+            "- User interfaces are out of scope for batch users.",
+        ):
+            with self.subTest(text=text):
+                product = self.old_sample().replace("- **Personas**:", text + "\n- **Personas**:")
+                product = product.replace(
+                    validate_discovery.content_hash(self.old_sample()), validate_discovery.content_hash(product)
+                )
+                result = self.validate(product)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertIn("[SKIP] No 'User interface' line", result.stdout)
+        outside = self.with_line("- **Naming**:", "- User interface: none\n- **Naming**:")
+        self.assertEqual(self.validate(outside).returncode, 0)
 
     def test_story_interface_lines(self):
         needs_one = "[FAIL] US-001: needs one 'Interface' line: 'none', or FR IDs separated by commas"

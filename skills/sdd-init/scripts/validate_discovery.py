@@ -81,6 +81,8 @@ TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:|-]+\|?\s*$")
 EARS_FORMS = ("ubiquitous", "event-driven", "state-driven", "optional", "unwanted")
 MOSCOW_VALUES = ("must have", "should have", "could have", "won't have")
 INTERFACE_SECTION = re.compile(r"^#{1,6}\s+.*executive summary", re.IGNORECASE)
+# A list line meant to be the "User interface" line, whatever its shape.
+INTERFACE_LIKE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)[ \t]+[*_` ]*user[ -]?interfaces?[*_` ]*:", re.IGNORECASE)
 # Answers that name no kind of interface.
 NOT_A_KIND = ("", "none", "no", "yes", "true", "false", "n/a")
 
@@ -535,7 +537,16 @@ def check_interface(content: str, sections, draft: bool):
     """When the document names a kind of interface, every story traces to an FR
     and says which of its requirements need a screen. A document without the
     line may be older than the question, so it passes."""
-    lines = field_values("user interface", section_content(content, INTERFACE_SECTION))
+    section = section_content(content, INTERFACE_SECTION)
+    misshapen = [
+        line.strip() for line in section.splitlines()
+        if INTERFACE_LIKE.match(line) and not field_values("user interface", line)
+    ]
+    if misshapen:
+        return [
+            (FAIL, f"Write the line as '- **User interface**: <kinds or none>', not: {line}") for line in misshapen
+        ]
+    lines = field_values("user interface", section)
     if not lines:
         message = "No 'User interface' line in the Executive Summary section"
         if draft:
@@ -545,9 +556,13 @@ def check_interface(content: str, sections, draft: bool):
         return [(FAIL, "More than one 'User interface' line")]
     if PLACEHOLDER_PATTERN.search(lines[0]):
         return [(SKIP, "The 'User interface' line is not filled in yet")]
-    kinds = [kind.strip(" `") for kind in lines[0].rstrip(" `.").split(",")]
-    if [kind.lower() for kind in kinds] == ["none"]:
+    # Emphasis, backticks and a final period are not part of the answer.
+    answer = lines[0].strip(" `*_").rstrip(" `*_.")
+    if answer.lower() == "none":
         return [(PASS, "No user interface")]
+    if re.match(r"none(?![a-z0-9])", answer, re.IGNORECASE):
+        return [(FAIL, "'User interface' starts with 'none' but has more text: write 'none' alone, or list the kinds")]
+    kinds = [kind.strip(" `*_") for kind in answer.split(",")]
     if not all(map(is_interface_kind, kinds)):
         return [(FAIL, "'User interface' must be 'none', or kinds separated by commas (e.g. web pages, dashboard)")]
     defined = {fr_id for fr_id, _ in requirement_rows(content)} - {RESERVED_FR}
