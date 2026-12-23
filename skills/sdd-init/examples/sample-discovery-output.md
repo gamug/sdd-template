@@ -13,6 +13,7 @@
 - **Vision**: An AI-driven web application where users upload FITS files, the system parses the spectral data, runs deep learning inference (ResNet1D), and shows an interactive spectral flux curve with classification probabilities.
 - **Success Metrics**: Flux and wavelength data extracted within 1.5 seconds of an upload (`FR-002`); every classification returned as structured JSON with category and confidence scores (`FR-003`).
 - **Personas**: Astronomical Researcher and Data Analyst: upload FITS files, review classifications, and confirm spectral features visually.
+- **User interface**: web pages
 
 ---
 
@@ -62,7 +63,8 @@
 
 - **Card**: As an astronomical researcher, I want to view an interactive chart of wavelength vs. flux for my uploaded dataset, so that I can visually confirm spectral line features alongside model classification results.
 - **Priority**: Must Have
-- **Traceability**: `FR-002`, `FR-003`, `UC-001`
+- **Traceability**: `FR-002`, `FR-003`, `FR-004`, `FR-006`, `UC-001`
+- **Interface**: `FR-002`, `FR-003`, `FR-004`, `FR-006`
 
 #### Acceptance Criteria (Given-When-Then)
 ```gherkin
@@ -163,4 +165,4 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 - **Approved by**: Product Owner (example)
 - **First approved on**: 2026-01-15
 - **Approved on**: 2026-01-15
-- **Approved content**: `sha256:69c13d912a7e60304cf7472fa55fd99321074f740def55fa12b9bba906cf0c94`
+- **Approved content**: `sha256:7154d798da5800fef9ae312a38101f85a36d460195670b48119021bd7e873f1a`

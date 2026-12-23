@@ -60,17 +60,34 @@ The discovery process is executed in six sequential phases and produces `docs/PR
 ```
 
 ### Phase 1: Use Case Definition & Scoping
-1. Conduct user/actor discovery to identify all primary, secondary, and system actors.
-2. Draft structured use cases covering Preconditions, Basic Flow, Alternate/Exception Flows, and Postconditions.
-3. Establish clear boundaries to eliminate out-of-scope feature bloat.
-4. **Output format**: Section 2 of the product template, one block per use case from `templates/use-case-template.md`.
+1. As soon as the user has said in a sentence what the application is, ask the interface question below, before any other discovery question. Record the answer as the `User interface` line in section 1 of the product template.
+2. Conduct user/actor discovery to identify all primary, secondary, and system actors.
+3. Draft structured use cases covering Preconditions, Basic Flow, Alternate/Exception Flows, and Postconditions.
+4. Establish clear boundaries to eliminate out-of-scope feature bloat.
+5. **Output format**: Section 2 of the product template, one block per use case from `templates/use-case-template.md`.
+
+#### The interface question
+
+An interface is anything people see and use on a screen, including a full-screen text interface in a terminal. A service, a library, or a command that only takes arguments and prints text has none.
+
+First tell the user, in the user's language:
+
+- **What the answer changes**: with an interface, the project gets an "Interface design" section in its constitution and a design Work Item. The user and the agent design the screens together, as static HTML pages that the user approves before any interface code is written. With `none`, both are left out.
+- **Risk of answering `none` when people need screens**: the developer designs the screens alone and the user sees them late. Changing a screen after the code exists costs more than changing a page.
+- **Cost of the step**: the design session is long and takes the user's time. It takes place after initialization, not during discovery.
+- **Limit of the pages**: they describe the design, not the running application, so the two can drift apart. Each review compares interface code with its pages, and a changed page needs a new approval.
+
+Then ask which kinds of interface the application has: `web pages`, `desktop app`, `mobile app`, `dashboard`, `text interface`, another short name the user gives, or `none`. More than one kind may apply. Put the answer that fits the user's description first and mark it as recommended.
+
+Write the kinds separated by commas, or `none`, and nothing else on the line.
 
 ### Phase 2: Functional Requirements & User Stories
 1. Convert high-level goals into precise functional requirements using EARS (Easy Approach to Requirements Syntax) rules (*Event-Driven*, *State-Driven*, *Ubiquitous*, *Optional*, *Unwanted*). `FR-001` is reserved for the SDD initialization requirement: number product requirements from `FR-002`.
 2. Create User Stories following the 3 C's framework (*Card, Conversation, Confirmation*): `As a [persona], I want [goal], so that [benefit]`.
 3. Define testable Acceptance Criteria for every user story.
-4. Apply MoSCoW prioritization (*Must have*, *Should have*, *Could have*, *Won't have*).
-5. **Output format**: Section 3 of the product template, from `templates/prd-user-stories-template.md`.
+4. When the `User interface` line names a kind, write the stories for the screens together with the requirements. Every story names at least one `FR-nnn` in `Traceability` and has one `Interface` line: the requirements from its `Traceability` that a person sees or uses through the interface, or `none`. Every requirement that needs a screen is on the `Interface` line of at least one story, except a Won't Have requirement, which is on none. When the `User interface` line says `none`, leave the `Interface` lines out. Acceptance-criteria IDs do not exist yet: the design Work Item adds them to the stories later.
+5. Apply MoSCoW prioritization (*Must have*, *Should have*, *Could have*, *Won't have*).
+6. **Output format**: Section 3 of the product template, from `templates/prd-user-stories-template.md`.
 
 ### Phase 3: Tech Stack Selection & Multi-Criteria Decision-Making (MCDM)
 1. Evaluate candidate technologies across four key dimensions:
@@ -234,6 +251,7 @@ The script verifies:
 - The risk matrix: at least one `RSK-xxx` row, Score = Impact × Probability on 1-3 scales, and a mitigation plan for every score of 6 or more.
 - MoSCoW: every FR and user story has exactly one valid priority, at least one is Must Have, and Won't Have is stated (as a priority or a `Won't Have:` line).
 - Each FR's EARS pattern column matches its statement (WHEN, WHILE, WHERE, IF … THEN, or none for Ubiquitous), and every referenced ID is defined.
+- Interface: when section 1 has a `User interface` line that names a kind, every user story traces to a defined FR and has one valid `Interface` line, each requirement named on that line is also in the story's `Traceability`, and at least one story names a requirement there. A document without the line still passes, because it may have been approved before the question existed; `--draft` warns about it.
 - No template `[...]` placeholders are left outside code (a warning with `--draft`). Links, task boxes, numeric citations (`[1]`, `[1, 2]`, `[1-3]`), and footnotes (`[^1]`) are not placeholders.
 - User approval: an `Approval` section with an approver that is not a template placeholder, real `First approved on` and `Approved on` dates (the first no later than the second), and a content hash on their own lines that matches the current document, and no remaining `UNRESOLVED:` markers (skipped with `--draft`).
 

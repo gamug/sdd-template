@@ -7,7 +7,8 @@ to verify compliance with the SDD discovery framework.
 Checks for mandatory sections, requirement IDs (FR-001 is reserved for
 initialization), three-digit FR/UC/US/adr/RSK IDs defined once, EARS syntax,
 ADR completeness, the risk matrix (Score = Impact x Probability, and a
-mitigation plan for scores of 6 or more), and MoSCoW prioritization.
+mitigation plan for scores of 6 or more), MoSCoW prioritization, and, when the
+document names a user interface, the interface line of every story.
 validate() returns the results; validate_config.py uses it in-process as the
 discovery gate.
 
@@ -79,6 +80,11 @@ RISK_SECTION = re.compile(r"^#{1,6}\s+.*risk", re.IGNORECASE)
 TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:|-]+\|?\s*$")
 EARS_FORMS = ("ubiquitous", "event-driven", "state-driven", "optional", "unwanted")
 MOSCOW_VALUES = ("must have", "should have", "could have", "won't have")
+INTERFACE_SECTION = re.compile(r"^#{1,6}\s+.*executive summary", re.IGNORECASE)
+# A list line meant to be the "User interface" line, whatever its shape.
+INTERFACE_LIKE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)[ \t]+[*_` ]*user[ -]?interfaces?[*_` ]*:", re.IGNORECASE)
+# Answers that name no kind of interface.
+NOT_A_KIND = ("", "none", "no", "yes", "true", "false", "n/a")
 
 
 def get_sections(content: str):
@@ -468,6 +474,18 @@ def normalize_priority(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip(" *_`").lower().replace("’", "'"))
 
 
+def story_sections(sections):
+    """[(US id, text)] for every heading that defines a user story."""
+    return [
+        (heading_id(heading), text)
+        for heading, text, start, _ in sections
+        if (heading_id(heading) or "").startswith("US-") and not any(
+            outer_start < start < outer_end and heading_id(outer) == heading_id(heading)
+            for outer, _, outer_start, outer_end in sections
+        )
+    ]
+
+
 def check_moscow(content: str, sections):
     """Every FR and user story has exactly one valid priority, at least one is
     Must Have, and Won't Have is stated (as a priority or a "Won't Have:" line)."""
@@ -480,13 +498,7 @@ def check_moscow(content: str, sections):
         if len(found) != 1:
             issues.append(f"{fr_id}: needs exactly one MoSCoW priority")
         priorities.extend(found)
-    for heading, text, start, _ in sections:
-        story = heading_id(heading)
-        if not story or not story.startswith("US-") or any(
-            outer_start < start < outer_end and heading_id(outer) == story
-            for outer, _, outer_start, outer_end in sections
-        ):
-            continue
+    for story, text in story_sections(sections):
         match = re.search(r"^\s*[-*]?\s*\**priority\**[^\w\n]*(.+)$", text, re.IGNORECASE | re.MULTILINE)
         value = normalize_priority(match.group(1)) if match else ""
         if value not in MOSCOW_VALUES:
@@ -506,6 +518,72 @@ def check_moscow(content: str, sections):
     if issues:
         return [(FAIL, issue) for issue in issues]
     return [(PASS, f"{len(priorities)} prioritized item(s), with Must Have and Won't Have stated")]
+
+
+def field_values(label, text):
+    """The value of every "- **Label**: value" bullet; the colon may be inside the bold."""
+    pattern = rf"^[ \t]*[-*][ \t]+\*\*{label}(?:\*\*[ \t]*:|:\*\*)(.*)$"
+    return [value.strip() for value in re.findall(pattern, text, re.IGNORECASE | re.MULTILINE)]
+
+
+def is_interface_kind(text) -> bool:
+    return (
+        text == text.strip() and text.isprintable() and "`" not in text and "," not in text
+        and text.lower() not in NOT_A_KIND
+    )
+
+
+def check_interface(content: str, sections, draft: bool):
+    """When the document names a kind of interface, every story traces to an FR
+    and says which of its requirements need a screen. A document without the
+    line may be older than the question, so it passes."""
+    section = section_content(content, INTERFACE_SECTION)
+    misshapen = [
+        line.strip() for line in section.splitlines()
+        if INTERFACE_LIKE.match(line) and not field_values("user interface", line)
+    ]
+    if misshapen:
+        return [
+            (FAIL, f"Write the line as '- **User interface**: <kinds or none>', not: {line}") for line in misshapen
+        ]
+    lines = field_values("user interface", section)
+    if not lines:
+        message = "No 'User interface' line in the Executive Summary section"
+        if draft:
+            return [(WARN, f"{message}: ask the interface question of Phase 1")]
+        return [(SKIP, f"{message}: stories not checked for an interface")]
+    if len(lines) > 1:
+        return [(FAIL, "More than one 'User interface' line")]
+    if PLACEHOLDER_PATTERN.search(lines[0]):
+        return [(SKIP, "The 'User interface' line is not filled in yet")]
+    # Emphasis, backticks and a final period are not part of the answer.
+    answer = lines[0].strip(" `*_").rstrip(" `*_.")
+    if answer.lower() == "none":
+        return [(PASS, "No user interface")]
+    if re.match(r"none(?![a-z0-9])", answer, re.IGNORECASE):
+        return [(FAIL, "'User interface' starts with 'none' but has more text: write 'none' alone, or list the kinds")]
+    kinds = [kind.strip(" `*_") for kind in answer.split(",")]
+    if not all(map(is_interface_kind, kinds)):
+        return [(FAIL, "'User interface' must be 'none', or kinds separated by commas (e.g. web pages, dashboard)")]
+    defined = {fr_id for fr_id, _ in requirement_rows(content)} - {RESERVED_FR}
+    issues, shown = [], set()
+    for story, text in story_sections(sections):
+        traced = set(re.findall(r"\bFR-\d{3}\b", " ".join(field_values("traceability", text)).upper())) & defined
+        if not traced:
+            issues.append(f"{story}: Traceability names no functional requirement")
+        values = [value.replace("`", "").upper() for value in field_values("interface", text)]
+        if len(values) != 1 or not re.fullmatch(r"NONE|FR-\d{3}(?:\s*,\s*FR-\d{3})*", values[0]):
+            issues.append(f"{story}: needs one 'Interface' line: 'none', or FR IDs separated by commas")
+            continue
+        named = set(re.findall(r"FR-\d{3}", values[0]))
+        if named - traced:
+            issues.append(f"{story}: Interface names {', '.join(sorted(named - traced))}, not in its Traceability")
+        shown |= named
+    if not issues and not shown:
+        issues.append("There is a user interface, but no story names a requirement on its 'Interface' line")
+    if issues:
+        return [(FAIL, issue) for issue in issues]
+    return [(PASS, f"User interface: {', '.join(kinds)}; {len(shown)} requirement(s) need a screen")]
 
 
 def check_placeholders(content: str, draft: bool):
@@ -550,6 +628,7 @@ def validate(content: str, draft: bool = False):
         ("Risk Matrix Check", check_risks(body)),
         ("Architecture Decision Records (ADR) Check", check_adrs(sections)),
         ("MoSCoW MVP Scoping Check", check_moscow(body, sections)),
+        ("User Interface Check", check_interface(body, sections, draft)),
         ("Template Placeholders", check_placeholders(body, draft)),
         ("User Approval Check", check_user_approval(content, sections, draft)),
     ]
