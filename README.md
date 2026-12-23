@@ -32,7 +32,7 @@ The template is based on these principles:
 │       ├── references/             # One guide per discovery phase
 │       ├── templates/              # product-template.md, per-phase fragments, adr-log-template.md (adr.md)
 │       ├── examples/               # Approved sample discovery package
-│       └── scripts/                # validate_discovery.py, validate_config.py, requirements.txt
+│       └── scripts/                # validate_discovery.py, validate_config.py, validate_sdd.py, requirements.txt
 ├── tests/                          # Regression tests for the validators
 ├── .github/workflows/validators.yml  # Validates the sample, runs the tests (actions pinned to SHAs)
 ├── .github/dependabot.yml          # Proposes updates to the pinned actions and PyYAML
