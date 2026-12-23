@@ -275,6 +275,36 @@ class TrackingTest(unittest.TestCase):
                 self.write(tasks=tasks_file(OPEN + block), plan=PLAN + block, changelog=CHANGELOG + block)
                 self.assert_passes(1, 1)
 
+    def test_indented_backticks_are_not_a_fence(self):
+        self.write(tasks=tasks_file(OPEN + "    ```\n\n" + work_item("003", task("004", done=True, parent="WI-003"))),
+                   plan=PLAN + planned("003", "pending"))
+        self.assert_fails("Every task of WI-003 is checked: move it to .sdd/CHANGELOG.md")
+
+    def test_unclosed_fence_fails(self):
+        self.write(plan=PLAN + "   ```text\nhidden\n")
+        self.assert_fails(".sdd/PLAN.md:13: code fence is never closed")
+
+    def test_headings_that_only_mention_an_id_pass(self):
+        self.write(tasks=tasks_file(OPEN + "#### Follow-up for TASK-002\n"), plan=PLAN + "## Notes on WI-002\n")
+        self.assert_passes(1, 1)
+
+    def test_lowercase_and_decorated_ids_are_malformed(self):
+        self.write(plan=PLAN + "### wi-003 — Lower\n\n### **WI-004** — Bold\n")
+        self.assert_fails(*(
+            ".sdd/PLAN.md:%d: malformed heading '%s' (expected '### WI-nnn — Title')" % case
+            for case in ((13, "### wi-003 — Lower"), (15, "### **WI-004** — Bold"))
+        ))
+
+    def test_only_ascii_digits_count(self):
+        digits = "\u0660\u0660\u0663"
+        self.write(plan=PLAN + "### WI-%s — Other digits\n" % digits)
+        self.assert_passes(1, 1)
+        self.write(changelog=closed(PRs="#\u0661"))
+        self.assert_fails(
+            "WI-001 in .sdd/CHANGELOG.md: invalid PRs '#\u0661' "
+            "(expected #n or https:// links, comma separated; 'none' only for FR-001)"
+        )
+
     # 6
     def test_independent_mistakes_are_all_reported(self):
         self.write(tasks=tasks_file(work_item("002", task("003", done=True))), changelog=closed(Evidence=None))

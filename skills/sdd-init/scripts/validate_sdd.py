@@ -18,8 +18,9 @@ FILES = ("TASKS.md", "PLAN.md", "CHANGELOG.md")
 STATUSES = ("pending", "in progress", "done")
 HEADER = "**Completed Work Items:**"
 HEADING = re.compile(r" {0,3}(#{1,6})[ \t]+(.*)")
-FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
-ID_IN_HEADING = re.compile(r"(WI|TASK)-\d")
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+# An ID the heading text starts with, after any markup such as ** or [; prose that only mentions one is free.
+LEADING_ID = re.compile(r"[\W_]*(WI|TASK)-[0-9]", re.IGNORECASE)
 DONE_BOX = re.compile(r"- \[([ xX])\] \*\*Done\*\*")
 WORK_ITEM_FIELD = re.compile(r"- \*\*Work Item:\*\*(.*)")
 CHANGELOG_FIELD = re.compile(r"- \*\*([^*]+):\*\*(.*)")
@@ -31,7 +32,7 @@ def comma_list(item):
 
 
 def is_date(value):
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         return False
     try:
         datetime.date.fromisoformat(value)
@@ -40,12 +41,12 @@ def is_date(value):
     return True
 
 
-LINKS = comma_list(r"#\d+|https://[^\s,]+")
+LINKS = comma_list(r"#[0-9]+|https://[^\s,]+")
 # name: (is the value valid, what was expected)
 FIELDS = {
-    "FR": (re.compile(r"FR-\d{3}").fullmatch, "one FR-nnn"),
-    "Tasks": (comma_list(r"TASK-\d{3}").fullmatch, "TASK-nnn, comma separated"),
-    "Acceptance criteria": (comma_list(r"AC-FR\d{3}-\d{2}").fullmatch, "AC-FRnnn-nn, comma separated"),
+    "FR": (re.compile(r"FR-[0-9]{3}").fullmatch, "one FR-nnn"),
+    "Tasks": (comma_list(r"TASK-[0-9]{3}").fullmatch, "TASK-nnn, comma separated"),
+    "Acceptance criteria": (comma_list(r"AC-FR[0-9]{3}-[0-9]{2}").fullmatch, "AC-FRnnn-nn, comma separated"),
     "PRs": (LINKS.fullmatch, "#n or https:// links, comma separated; 'none' only for FR-001"),
     "Completed": (is_date, "a YYYY-MM-DD date"),
     "Evidence": (lambda value: value not in ("", "none"), "text other than 'none'"),
@@ -62,9 +63,9 @@ class Section:
         return [m.group(1).strip() for m in map(pattern.match, self.lines) if m]
 
 
-def visible_lines(text):
+def visible_lines(name, text, errors):
     """(number, line) for every line outside code fences."""
-    fence = None
+    fence = opened = None
     for number, line in enumerate(text.split("\n"), 1):
         line = line.rstrip()
         match = FENCE.fullmatch(line)
@@ -72,9 +73,11 @@ def visible_lines(text):
             if match and match.group(1).startswith(fence) and not match.group(2):
                 fence = None
         elif match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
-            fence = match.group(1)
+            fence, opened = match.group(1), number
         else:
             yield number, line
+    if fence:
+        errors.append(".sdd/%s:%d: code fence is never closed" % (name, opened))
 
 
 def parse(name, text, errors):
@@ -88,7 +91,7 @@ def parse(name, text, errors):
         levels["TASK"] = 3
     items, tasks, lines = [], [], []
     item = task = None
-    for number, line in visible_lines(text):
+    for number, line in visible_lines(name, text, errors):
         lines.append(line)
         heading = HEADING.fullmatch(line)
         if not heading:
@@ -101,12 +104,13 @@ def parse(name, text, errors):
             item = task = None
         elif level <= levels.get("TASK", 0):
             task = None
-        found = ID_IN_HEADING.search(line)
+        found = LEADING_ID.match(heading.group(2))
         if not found:
             continue
-        kind = found.group(1) if found.group(1) in levels else "WI"
+        kind = found.group(1).upper()
+        kind = kind if kind in levels else "WI"
         shape = "%s %s-nnn — Title" % ("#" * levels[kind], kind)
-        match = re.fullmatch(r"%s (%s-\d{3}) — \S.*" % ("#" * levels[kind], kind), line)
+        match = re.fullmatch(r"%s (%s-[0-9]{3}) — \S.*" % ("#" * levels[kind], kind), line)
         if not match:
             errors.append(".sdd/%s:%d: malformed heading '%s' (expected '%s')" % (name, number, line, shape))
         elif kind == "WI":
@@ -144,10 +148,10 @@ def done_state(section, errors):
 
 def check_header(lines, closed, errors):
     values = [line[len(HEADER):].strip() for line in lines if line.startswith(HEADER)]
-    if len(values) != 1 or not (values[0] == "none" or comma_list(r"WI-\d{3}").fullmatch(values[0])):
+    if len(values) != 1 or not (values[0] == "none" or comma_list(r"WI-[0-9]{3}").fullmatch(values[0])):
         errors.append(".sdd/TASKS.md needs exactly one line '%s WI-nnn, ...' or 'none'" % HEADER)
         return
-    listed = re.findall(r"WI-\d{3}", values[0])
+    listed = re.findall(r"WI-[0-9]{3}", values[0])
     differences = [
         "%s %s" % (label, ", ".join(sorted(ids)))
         for label, ids in (
