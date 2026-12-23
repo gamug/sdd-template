@@ -70,7 +70,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-002
 - **Depends on:** TASK-006
 - **Acceptance criteria:** AC-FR001-02
-- **Action:** This task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process.
+- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both.
 
 ### TASK-008 — Validate config.yaml
 
@@ -130,7 +130,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-005
 - **Depends on:** TASK-012
 - **Acceptance criteria:** AC-FR001-05
-- **Action:** Configure the approved devcontainer, Docker, host-only, or explicitly no-container environment. If this task adds a long process, it also creates the shared progress helper the constitution describes; otherwise it creates none.
+- **Action:** Configure the approved devcontainer, Docker, host-only, or explicitly no-container environment. If this task adds a long process, it also creates the shared progress helper the constitution describes; otherwise it creates none. Install the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`.
 
 ### TASK-014 — Run baseline environment checks
 
