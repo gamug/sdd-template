@@ -87,11 +87,20 @@ class NewValuesTest(unittest.TestCase):
         project = self.project("false")
         for value in ("", "null", "~"):
             project.values.update(dict.fromkeys(OPTIONAL, value))
-            for recorded in ("", "null", "~", "none", "None", "[]", "{}"):
+            for recorded in ("", "null", "~", "none", "None", "[]", "{}", '""', "''"):
                 project.recorded = dict.fromkeys(OPTIONAL, recorded)
                 with self.subTest(value=value, recorded=recorded):
                     result = project.run("check")
                     self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_empty_domain_sections_accept_a_quoted_empty_row(self):
+        project = self.project("false")
+        project.values["domain_sections"] = []
+        for recorded in ('""', "''"):
+            project.recorded = {"domain_sections": recorded}
+            with self.subTest(recorded=recorded):
+                result = project.run("check")
+                self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_row_with_a_value_for_an_empty_trailer_says_what_to_write(self):
         project = self.project("false")

@@ -118,7 +118,7 @@ VALUE_RULES = {
 }
 
 # What the row of an empty optional key may hold.
-NO_VALUE = NULL_VALUES + ("none", "[]", "{}")
+NO_VALUE = NULL_VALUES + ("none", "[]", "{}", '""', "''")
 
 # Where the discovery workflow records each top-level decision.
 SOURCE_HINTS = {
