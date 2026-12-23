@@ -196,6 +196,7 @@ Before changing a fork:
 - Never weaken a check, fabricate repository state, commit secrets, or hide a failure to make a change pass.
 - Write Markdown with one paragraph or list item per line; do not hard-wrap at a column. This is a template-maintenance rule: `tests/test_markdown_format.py` enforces it in CI for the tracked `.md` files, and a fork that keeps `tests/` inherits it. The constitution does not impose it on projects.
 - Write ADR in uppercase in Markdown prose and headings; keep `adr` lowercase in filenames (`adr.md`), IDs (`adr-001`), and code identifiers. `tests/test_markdown_format.py` flags a lowercase `adr` in the tracked `.md` prose; the validator messages are covered by the assertions in `tests/test_validate_discovery.py`.
+- Keep Markdown files in UTF-8 with LF line endings. `.gitattributes` makes Git check them out with LF on every platform, `.editorconfig` makes editors save them that way, and `tests/test_markdown_format.py` fails on a tracked `.md` file that is not valid UTF-8.
 
 Commits that maintain this template itself (validators, skill, docs, tests) use plain Conventional Commits, `type(scope): summary`, without the `[FR][WI][TASK]` suffix. That suffix traces a fork's FR-001 initialization and product work, and template maintenance is not part of it.
 

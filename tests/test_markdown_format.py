@@ -76,6 +76,19 @@ def lowercase_adr_lines(text):
     return found
 
 
+def utf8_error(data):
+    """None when the bytes are UTF-8; otherwise a message that names the line of the first bad byte."""
+    try:
+        data.decode("utf-8")
+        return None
+    except UnicodeDecodeError as error:
+        line = data.count(b"\n", 0, error.start) + 1
+        return (
+            f"line {line}: byte 0x{data[error.start]:02x} is not valid UTF-8; "
+            "save the file as UTF-8 (a Windows-1252 dash or quote is the usual cause)"
+        )
+
+
 def tracked_markdown():
     """Tracked `.md` files; outside a git checkout, every `.md` file not under a dot-directory."""
     try:
@@ -111,6 +124,20 @@ class MarkdownFormatTest(unittest.TestCase):
         self.assertEqual(lowercase_adr_lines("An adr is recorded\nin `adr.md` and [log](./adr.md)\nsee adr-001\n"), [1])
         self.assertEqual(lowercase_adr_lines("```\nan adr\n```\nthe ADRs\nFR, UC, US, adr, and RSK IDs\n"), [])
 
+    def test_detector_reports_invalid_utf8(self):
+        self.assertEqual(
+            utf8_error(b"a\n\nb \x97 c\n"),
+            "line 3: byte 0x97 is not valid UTF-8; save the file as UTF-8 (a Windows-1252 dash or quote is the usual cause)",
+        )
+        self.assertIsNone(utf8_error("a \u2014 b\r\n".encode("utf-8")))
+
+    def test_repository_markdown_is_utf8(self):
+        for path in tracked_markdown():
+            with open(f"{ROOT}/{path}", "rb") as f:
+                data = f.read()
+            with self.subTest(file=path):
+                self.assertIsNone(utf8_error(data))
+
     def test_falls_back_to_walking_files_without_git(self):
         with mock.patch("subprocess.check_output", side_effect=OSError):
             paths = tracked_markdown()
@@ -119,7 +146,7 @@ class MarkdownFormatTest(unittest.TestCase):
 
     def test_repository_markdown_is_not_hard_wrapped(self):
         for path in tracked_markdown():
-            with open(f"{ROOT}/{path}", encoding="utf-8") as f:
+            with open(f"{ROOT}/{path}", encoding="utf-8", errors="replace") as f:
                 text = f.read().replace("\r\n", "\n")
             with self.subTest(file=path):
                 self.assertEqual(wrapped_lines(text), [], "join wrapped lines into one line per paragraph or list item")
@@ -127,7 +154,7 @@ class MarkdownFormatTest(unittest.TestCase):
 
     def test_repository_markdown_writes_adr_in_uppercase_in_prose(self):
         for path in tracked_markdown():
-            with open(f"{ROOT}/{path}", encoding="utf-8") as f:
+            with open(f"{ROOT}/{path}", encoding="utf-8", errors="replace") as f:
                 text = f.read().replace("\r\n", "\n")
             with self.subTest(file=path):
                 self.assertEqual(lowercase_adr_lines(text), [], "write ADR in uppercase in running text; adr stays lowercase in filenames and IDs")
