@@ -14,6 +14,16 @@ The template is based on these principles:
 - **Skills and SDD objects guide the work.** The repository uses the skill files and task register as its operating procedure; ad-hoc planning prompts are not a substitute for them.
 - **Decisions are explicit and reviewable.** Missing or ambiguous information is asked as a question to the user, never guessed.
 - **Reproducibility beats convenience.** Use the configured package manager and lockfile, keep one canonical configuration per tool, and run the same quality gates locally and in CI.
+- **The task is the unit of delivery.** One task is one branch and one pull request, which gets at least two commented review rounds and merges only on green checks with no blockers left.
+- **Tests are proven, not assumed.** Each new test is seen failing first, reviewers break the code on purpose to check that a test notices, and results are reported only for runs that include the last change.
+- **Finished work is closed in the same change.** The pull request that finishes a Work Item moves it to the changelog, and CI fails when `.sdd/TASKS.md`, `.sdd/PLAN.md`, and `.sdd/CHANGELOG.md` disagree.
+- **Small choices belong to the agent, all others to the user.** The constitution lists both kinds, every choice the documents do not state is reported, and only the user's own message counts as an answer or an approval.
+- **Permissions are narrow.** An approval covers exactly what the user named, every upload is approved separately, and an outside service receives only the data its ADR lists.
+- **Generated data is reproducible.** External inputs are pinned, raw third-party files stay out of Git, and a rerun on the same inputs gives the same bytes.
+- **Long processes can stop and resume.** Anything that can take more than one minute shows its progress, continues where it stopped, and never leaves a half-written file.
+- **CI stays under 5 minutes.** When a run takes longer, the agent reports it with options and the developer chooses.
+- **Screens are designed before they are coded.** A project with an interface gets HTML pages that the user approves first. CI checks the pages and the recorded approvals by reading files only; review confirms that an approval is real and that the code follows the pages.
+- **Agent tiers are optional.** A project can have cheaper models do routine work and the strongest one decide. This has not been tried in a real project yet.
 - **Forks specialize the template rather than weakening it.** Project choices must be reflected consistently in the configuration, rendered constitution, SDD artifacts, automation, and contributor documentation.
 
 ## What this repository contains
@@ -29,14 +39,16 @@ The template is based on these principles:
 │       │   ├── PLAN.md             # Initial FR/WI plan
 │       │   ├── TASKS.md            # Initial task register
 │       │   └── CHANGELOG.md        # Changelog entry shape
-│       ├── references/             # One guide per discovery phase
-│       ├── templates/              # product-template.md, per-phase fragments, adr-log-template.md (adr.md)
+│       ├── references/             # One guide per discovery phase, and the design guide (07)
+│       ├── templates/              # product-template.md, per-phase fragments, adr-log-template.md (adr.md), design/ (docs/design/)
 │       ├── examples/               # Approved sample discovery package
 │       └── scripts/                # validate_discovery.py, validate_config.py, validate_sdd.py, requirements.txt
 ├── tests/                          # Regression tests for the validators
 ├── .github/workflows/validators.yml  # Validates the sample, runs the tests (actions pinned to SHAs)
 ├── .github/dependabot.yml          # Proposes updates to the pinned actions and PyYAML
 ├── .github/CODEOWNERS              # Code owner of the template repository
+├── .gitattributes                  # Git checks out Markdown files with LF on every platform
+├── .editorconfig                   # Editors save Markdown as UTF-8 with LF, and do not wrap lines
 ├── docs/                           # Created by WI-001 (docs/PRODUCT.md)
 ├── adr.md                          # Created by WI-001: the live ADR record, seeded from docs/PRODUCT.md § 5
 ├── LICENSE                         # MIT license of the template and the skill
@@ -148,11 +160,51 @@ The agent must:
 
 The user remains the decision authority. The agent may recommend options and perform approved changes, but it must not silently select the project's purpose, scope, stack, architecture, environment, or constitutional values.
 
+### Upgrading a v1 fork to v2
+
+v2.0.0 adds required configuration keys, so `validate_config.py check` and `render` fail until the user answers them, and it gives `.sdd/` a stricter shape for finished work. Merge or close the open pull requests of the fork first, then do all the steps in one pull request, from the project root. A fork that still has `ADR.md` follows the [next section](#upgrading-a-fork-created-before-the-rename) first. A fork that has no `.sdd/` yet takes the new skill (step 2), adds the new keys and gates if it already has `config.yaml` (step 3 and the first change of step 4), and continues its initialization.
+
+1. Add a Work Item for the upgrade to `.sdd/PLAN.md` and `.sdd/TASKS.md`, with one task, the parent `FR-001`, and the acceptance criteria `AC-FR001-03, AC-FR001-06`. Its commits cite these IDs.
+2. Take the new skill. The second command overwrites any edit of yours in that folder:
+
+   ```bash
+   git fetch https://github.com/gamug/sdd-template refs/tags/v2.0.0
+   git checkout FETCH_HEAD -- skills/sdd-init
+   ```
+
+   If the fork still has the template's own tests, remove them and the CI step that runs them, because the v1 copies fail with the new skill: `git rm --ignore-unmatch tests/fixtures.py tests/test_markdown_format.py tests/test_validate_config.py tests/test_validate_discovery.py`.
+3. Ask the user for every new key, as "WI-002: create the configuration" in [`SKILL.md`](./skills/sdd-init/SKILL.md#wi-002-create-the-configuration) describes. Add each one by hand to `config.yaml` and to the `Configuration Decisions` table of `docs/PRODUCT.md`, with source `user, YYYY-MM-DD`. Never run `scaffold --force`: it overwrites `config.yaml`.
+
+   | Key | Answer |
+   | :--- | :--- |
+   | `review.min_rounds` | The minimum number of review rounds for each pull request: 2 or more |
+   | `code_git.commit_trailer` | The line that ends every commit message, or empty; the row is needed in both cases |
+   | `code_git.pr_trailer` | The same for pull request descriptions |
+   | `long_running.progress_library` | A library name, `own code`, or `none` when no process takes more than one minute. An existing long process must meet the new rules in the next pull request that changes it |
+   | `agents.enabled` | `true` or `false`, after showing "The agent tiers question" of `SKILL.md`; `true` also needs the three `agents.tiers` keys |
+   | `ui.has_interface` | `true` or `false`, as "The interface keys" of `SKILL.md` describes; `true` also needs `ui.kinds` |
+
+4. Change these existing values and their rows, also with source `user, YYYY-MM-DD`:
+   - `quality.ci_gate_order`: add `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design`.
+   - `governance.version` and `governance.last_amended`: the upgrade is a MAJOR amendment, because it redefines guarantees (for example, a pull request comment no longer approves an ADR). Add a `Proposed` ADR for it to `adr.md`, and continue only when the user has accepted it.
+   - `project_structure.tests`, only if it allows recorded third-party data as fixtures: the constitution now forbids that.
+5. Run `validate_config.py check`, then `render`. If `check` rejects a `User interface` line in `docs/PRODUCT.md`, correct the line and ask the user to approve the document again; otherwise it needs no new approval.
+6. Bring the `.sdd/` files to the new shape, which the files of the same name in `skills/sdd-init/memory/` show:
+   - `.sdd/CHANGELOG.md`: one entry with all six fields for every finished Work Item. Take the values from the Git history, never from memory. A product Work Item that had no pull request gets the `https://` link of its commit in `PRs`.
+   - `.sdd/TASKS.md`: remove the sections of finished Work Items, add the `**Completed Work Items:**` line, and replace the paragraph that starts with "Every Work Item and task carries a checkbox" with the new one.
+   - `.sdd/PLAN.md`: add a `**Status:**` line to every Work Item: `pending`, `in progress`, or `done`.
+7. Copy `skills/sdd-init/scripts/validate_sdd.py` to `scripts/validate_sdd.py`, and run its `tracking` and `design` modes in CI, on pull requests and on pushes to the integration branch, with Python 3.10 or later.
+8. Only when `ui.has_interface` is `true`:
+   - In `.sdd/SPEC.md`, give every product requirement its own heading (such as `### FR-002 — Title`) and, under it, `**Interface:** yes` or `**Interface:** no`.
+   - In `.sdd/PLAN.md`, give every open product Work Item an `**Interface work:**` line: `earlier` when it is in progress, otherwise `design`, `code`, or `none`. Finished ones need no line.
+   - Add a design Work Item, in the shape of the "Interface design Work Item" sections of `memory/PLAN.md` and `memory/TASKS.md`, for the `yes` requirements that get new or changed screens, and name it in `Depends on` of every `code` Work Item. Leave it out when no screen will change.
+9. Close the upgrade Work Item as step 6 describes; its `PRs` may be `none`. Then `validate_config.py render --verify`, `python scripts/validate_sdd.py tracking`, and `python scripts/validate_sdd.py design` must pass. Read every `[SKIP]` line of `design` and confirm that it is right.
+
 ### Upgrading a fork created before the rename
 
 A fork initialized before the lowercase `adr` rename may still have `ADR.md`. Merge or close any open pull request that edits `ADR.md` first, or do the rename in a pull request of its own, because a rename conflicts with those edits.
 
-1. Bring in the upstream template's changes first (for example `git fetch` the template repository and merge it), because the fork's own `skills/` files are the older versions. Before renaming, list what points at the old name with `git grep -l "ADR.md"`. Do not edit `.sdd/constitution.md` by hand: take the updated `skills/sdd-init/memory/constitution.md` from the upstream template, then run `validate_config.py render` and `render --verify` so the rendered file is regenerated. Update the references in `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and every other file the grep lists, such as `docs/PRODUCT.md`, `config.yaml`, and your templates. A change of file name alone does not normally need a constitution amendment; follow your own Governance section if it says otherwise.
+1. Bring in the upstream template's changes first (for example `git fetch https://github.com/gamug/sdd-template refs/tags/v1.0.0`, then `git merge FETCH_HEAD`; v2 comes later, with the section above), because the fork's own `skills/` files are the older versions. Before renaming, list what points at the old name with `git grep -l "ADR.md"`. Do not edit `.sdd/constitution.md` by hand: take the updated `skills/sdd-init/memory/constitution.md` from the upstream template, then run `validate_config.py render` and `render --verify` so the rendered file is regenerated. Update the references in `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and every other file the grep lists, such as `docs/PRODUCT.md`, `config.yaml`, and your templates. A change of file name alone does not normally need a constitution amendment; follow your own Governance section if it says otherwise.
 2. Rename the file in two steps, because Windows and macOS treat `ADR.md` and `adr.md` as the same file: `git mv ADR.md adr.tmp && git mv adr.tmp adr.md`.
 3. `adr-001` style IDs are matched case-insensitively, so existing `ADR-001` headings still validate. The validator now reports them as `adr-001`, so update any test of your own that asserts the old uppercase messages, such as `Duplicate ID definition(s): ADR-001`.
 
@@ -172,7 +224,7 @@ After initialization, every product change follows this cycle:
 
 An architecture change (for example a new runtime version, framework, library, storage engine, API contract, or schema) also needs an ADR in `adr.md`, which the user accepts before the change is implemented; the constitution's "Architecture decisions" section has the rule. `docs/PRODUCT.md` section 5 stays a frozen discovery snapshot.
 
-When a fork merges a template update that changes `skills/sdd-init/memory/constitution.md`, it must also re-run `validate_config.py render`, because `render --verify` fails while `.sdd/constitution.md` is out of date.
+Bring in only tagged releases of the template. When a fork takes an update that changes `skills/sdd-init/memory/constitution.md`, it must also re-run `validate_config.py render`, because `render --verify` fails while `.sdd/constitution.md` is out of date.
 
 The validators, the template tests and the sample check prepare the repository; the pre-commit hook and CI that WI-006 configures run the project's own quality gates, not the skill's; the one exception is the copy of `validate_sdd.py` that CI runs.
 
@@ -212,7 +264,7 @@ Keep real environment files out of Git:
 
 ## Testing the template tooling
 
-The tests live outside the skill: the skill ships only what a project needs to start, while `tests/` and `.github/workflows/validators.yml` maintain this template.
+The tests live outside the skill: the skill ships only what a project needs to start, while `tests/` and `.github/workflows/validators.yml` maintain this template. A fork that replaces this README also removes these tests, because some of them read it.
 
 The validators carry a stdlib `unittest` regression suite under `tests/`. It also includes `test_markdown_format.py`, which fails on hard-wrapped Markdown. `.github/workflows/validators.yml` runs the suite on Python 3.10 and the latest Python for every pull request:
 
@@ -222,7 +274,7 @@ uv run --no-project --with-requirements skills/sdd-init/scripts/requirements.txt
 
 ## Versions
 
-Releases are tagged `vMAJOR.MINOR.PATCH`; the notes for each are on the [Releases page](https://github.com/gamug/sdd-template/releases).
+Releases are tagged `vMAJOR.MINOR.PATCH`; the notes for each are on the [Releases page](https://github.com/gamug/sdd-template/releases). A MAJOR release can need changes in existing forks: see [Upgrading a v1 fork to v2](#upgrading-a-v1-fork-to-v2).
 
 ## License and ownership
 
