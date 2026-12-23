@@ -392,5 +392,48 @@ class FreshForkTest(unittest.TestCase):
         self.assertIn("`scripts/validate_sdd.py tracking`", rendered)
 
 
+SKILL_DIR = os.path.dirname(MEMORY)
+TRIGGERS = ("on pull requests", "on pushes to the integration branch")
+PYTHON_SETUP = "a CI job that runs it sets up Python 3.10 or later if it does not already have it"
+# (file, start of the one line that carries the instruction, what that line must say)
+WIRING = (
+    ("memory/TASKS.md", "- **Action:** Create or update `.sdd/SPEC.md`", (
+        "record all three in `.sdd/CHANGELOG.md`",
+        '`python "$SKILL_DIR/scripts/validate_sdd.py" tracking`',
+    )),
+    ("memory/TASKS.md", "- **Action:** Create `scripts/init.sh`", (
+        "Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py`",
+        "run `python scripts/validate_sdd.py tracking` as a CI step",
+        PYTHON_SETUP,
+    ) + TRIGGERS),
+    ("memory/PLAN.md", "Create the automation needed", (
+        "Copy `validate_sdd.py` from the skill to `scripts/`",
+        "run `python scripts/validate_sdd.py tracking` in CI",
+    ) + TRIGGERS),
+    ("SKILL.md", "Create the approved folders", (
+        "copy `validate_sdd.py` to `scripts/`",
+        "run its `tracking` mode in CI",
+        PYTHON_SETUP,
+    ) + TRIGGERS),
+    ("../../README.md", "Create the approved folders", (
+        "copy `validate_sdd.py` to `scripts/`",
+        "run its `tracking` mode in CI",
+        PYTHON_SETUP,
+    ) + TRIGGERS),
+)
+
+
+class WiringInstructionsTest(unittest.TestCase):
+    """The agent wires the check into a fork from these lines alone."""
+
+    def test_instructions_copy_the_script_and_run_it_in_ci(self):
+        for name, start, phrases in WIRING:
+            lines = [line for line in read(os.path.join(SKILL_DIR, name)).splitlines() if line.startswith(start)]
+            self.assertEqual(len(lines), 1, (name, start))
+            for phrase in phrases:
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase, lines[0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -150,7 +150,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-006
 - **Depends on:** TASK-014
 - **Acceptance criteria:** AC-FR001-06
-- **Action:** Create `scripts/init.sh` or the approved equivalent to reproduce the environment from a clean checkout. Configure the project's pre-commit hook (the configured `quality.commit_hook`, which also enforces the commit convention) and its CI workflow with the project's own quality gates. Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py` unchanged and run `python scripts/validate_sdd.py tracking` as a CI step, on pull requests and on pushes to the integration branch. It needs only Python 3.10 or later, so a project in another language adds a Python setup step for it. The discovery and configuration validators serve initialization only; they are run during WI-001 to WI-003 and are not part of the project's hook or CI.
+- **Action:** Create `scripts/init.sh` or the approved equivalent to reproduce the environment from a clean checkout. Configure the project's pre-commit hook (the configured `quality.commit_hook`, which also enforces the commit convention) and its CI workflow with the project's own quality gates. Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py` unchanged and run `python scripts/validate_sdd.py tracking` as a CI step, on pull requests and on pushes to the integration branch. It needs only Python 3.10 or later: a CI job that runs it sets up Python 3.10 or later if it does not already have it. The discovery and configuration validators serve initialization only; they are run during WI-001 to WI-003 and are not part of the project's hook or CI.
 
 ### TASK-016 — Verify reproducibility and document recovery
 
