@@ -615,6 +615,21 @@ class DesignTest(unittest.TestCase):
         self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", "code", "in progress", "FR-004")))
         self.check(note, "[FAIL] WI-009 is 'in progress' but no screen view covers its requirements", code=1)
 
+    def test_started_code_needs_a_view_for_each_requirement_without_design(self):
+        self.put(".sdd/SPEC.md", SPEC + "### FR-004 — Old\n\n**Interface:** yes\n")
+        note = (
+            "[SKIP] FR-004 has an interface but no screen view and no design Work Item: "
+            "right only if its screens are older than the Interface design section and unchanged"
+        )
+        item = design_item("009", "code", "in progress", depends="WI-007", more="**Also covers:** FR-004\n")
+        self.put(".sdd/PLAN.md", design_plan(extra=item))
+        self.check(note, "[FAIL] WI-009 is 'in progress' but no screen view covers FR-004", code=1)
+
+    def test_pending_design_does_not_excuse_unapproved_pages(self):
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, PENDING_A))
+        self.put(".sdd/PLAN.md", design_plan(extra=design_item("012", "design", "pending")))
+        self.fails(needs_approval(PAGE_A))
+
     # 10
     def test_requirement_lines(self):
         line = ".sdd/SPEC.md needs one line '**Interface:** yes' or '**Interface:** no'"

@@ -394,7 +394,7 @@ def covered(item):
     return {"FR-" + number for value in item.values(COVERED) for number in re.findall(r"FR-?([0-9]{3})", value)}
 
 
-def check_approvals(plan, kind, status, views, approved, errors, notes):
+def check_approvals(plan, kind, status, views, unplanned, approved, errors, notes):
     waiting = {}
     for ident, item in plan.items():
         if kind[ident] != "code" or status[ident] not in ("in progress", "done"):
@@ -403,6 +403,8 @@ def check_approvals(plan, kind, status, views, approved, errors, notes):
         if not shown:
             errors.append("%s is '%s' but no screen view covers its requirements" % (ident, status[ident]))
             continue
+        for name in sorted(covered(item) & unplanned):
+            errors.append("%s is '%s' but no screen view covers %s" % (ident, status[ident], name))
         depends = re.findall(r"WI-[0-9]{3}", " ".join(item.values(DEPENDS)))
         own = [other for other in depends if kind.get(other) == "design"]
         # A later design Work Item may have set approved pages back to pending.
@@ -468,6 +470,7 @@ def design(root):
 
     seen = {ident for page in views.values() for ident in page.covers}
     designs = {ident: covered(plan[ident]) for ident in plan if kind[ident] == "design"}
+    unplanned = set()  # an interface, but no screen view and no design Work Item
     for ident in sorted(set(requirements) - seen):
         if requirements[ident] != ["yes"]:
             continue
@@ -476,11 +479,12 @@ def design(root):
         if finished:
             errors.append("%s has an interface and %s is done, but no screen view covers it" % (ident, finished[0]))
         elif not owners:
+            unplanned.add(ident)
             notes.append(
                 "%s has an interface but no screen view and no design Work Item: "
                 "right only if its screens are older than the Interface design section and unchanged" % ident
             )
-    check_approvals(plan, kind, status, views, approved_pages(root, errors), errors, notes)
+    check_approvals(plan, kind, status, views, unplanned, approved_pages(root, errors), errors, notes)
     return errors, notes, "Interface design: %d pages, %d of them screen views." % (len(pages), len(views))
 
 
