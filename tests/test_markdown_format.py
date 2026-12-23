@@ -149,7 +149,7 @@ class MarkdownFormatTest(unittest.TestCase):
             with open(f"{ROOT}/{path}", encoding="utf-8", errors="replace") as f:
                 text = f.read().replace("\r\n", "\n")
             with self.subTest(file=path):
-                self.assertEqual(wrapped_lines(text), [],"join wrapped lines into one line per paragraph or list item")
+                self.assertEqual(wrapped_lines(text), [], "join wrapped lines into one line per paragraph or list item")
 
 
     def test_repository_markdown_writes_adr_in_uppercase_in_prose(self):
