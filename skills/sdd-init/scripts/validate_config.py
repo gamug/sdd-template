@@ -5,7 +5,10 @@ Configuration Builder, Validator, and Constitution Renderer
 The constitution template (memory/constitution.md in the skill) is the contract for
 the root config.yaml: every {{key}}, {{#each key}}, and {{#if key}} placeholder
 is a key the project must decide. Keys inside an {{#if}} that is off need no
-value or source; an empty optional key still needs its row. Decisions come
+value or source; an empty optional key still needs its row. A root key that is
+tested and never used inside its own block is a switch: exactly true or false.
+One that is used inside it is a presence test: any value, or empty to leave the
+block out. Using it both inside and outside is a template error. Decisions come
 from the approved docs/PRODUCT.md; the source of every value is recorded in its
 "Configuration Decisions" table.
 
@@ -36,6 +39,7 @@ Options (before the mode):
 """
 
 import argparse
+import copy
 import datetime
 import json
 import os
@@ -70,6 +74,10 @@ USER_CONFIRMED_KEYS = ("domain_sections",)
 SCALAR = "scalar"
 LIST = "list"
 MAP = "map"
+
+SWITCH_VALUES = ("true", "false")
+# {key: (predicate, accepted_text)} for keys whose active value is restricted.
+VALUE_RULES = {}
 
 # Where the discovery workflow records each top-level decision.
 SOURCE_HINTS = {
@@ -152,7 +160,22 @@ def parse(template: str):
 
 def new_spec(kind):
     """uses and tests hold one guard tuple per occurrence: the enclosing {{#if}} keys."""
-    return {"kind": kind, "fields": {}, "uses": [], "tests": []}
+    return {"kind": kind, "fields": {}, "uses": [], "tests": [], "switch": False}
+
+
+def is_switch(spec) -> bool:
+    return spec["switch"]
+
+
+def classify(required):
+    """Mark the switches: tested root keys never used inside their own block."""
+    for key, spec in required.items():
+        if not spec["tests"]:
+            continue
+        inside = [key in guards for guards in spec["uses"]]
+        if any(inside) and not all(inside):
+            raise TemplateError(f"'{key}' is used both inside and outside its own {{{{#if {key}}}}} block")
+        spec["switch"] = not any(inside)
 
 
 def root_guards(guards):
@@ -172,8 +195,13 @@ def scan(nodes, required=None, item=None, guards=()):
     A this or this.* guard is ignored for a root key, even when the key also has a root
     guard: we over-ask on purpose, so the key is needed although every item
     turns that block off.
+
+    A tested root key is a presence test when it is used inside its own block
+    and a switch (exactly true or false) otherwise; both is a TemplateError.
+    A bare {{#if this}} records no key.
     """
-    if required is None:
+    top = required is None
+    if top:
         required = {}
     for node in nodes:
         kind, name = node[0], node[1]
@@ -191,6 +219,9 @@ def scan(nodes, required=None, item=None, guards=()):
                 if not KEY_PATTERN.match(name):
                     raise TemplateError(f"Invalid placeholder: {{{{{name}}}}}")
                 required.setdefault(name, new_spec(SCALAR))["uses"].append(root_guards(guards))
+            continue
+        if kind == "if" and name == "this":
+            scan(node[2], required, item, guards + (name,))
             continue
         default = LIST if kind == "each" else SCALAR
         if name.startswith("this."):
@@ -214,6 +245,8 @@ def scan(nodes, required=None, item=None, guards=()):
     for spec in required.values():
         if spec["kind"] == SCALAR and spec["fields"]:
             spec["kind"] = LIST
+    if top:
+        classify(required)
     return required
 
 
@@ -304,7 +337,10 @@ def is_empty(value) -> bool:
 
 
 def is_absent(value) -> bool:
-    """A value that turns its {{#if}} block off: keys inside it need no value or source."""
+    """A value that turns its {{#if}} block off: keys inside it need no value or source.
+
+    A switch holding anything but true or false also turns its block off (see guard_view).
+    """
     return is_empty(value) or value is False or (isinstance(value, str) and value.strip() == "false")
 
 
@@ -331,6 +367,35 @@ def needs_value(spec, config, item=None) -> bool:
 def is_asked(spec, config, item=None) -> bool:
     """An asked key is used or tested by an active part of the template."""
     return is_active(spec["uses"] + spec["tests"], config, item)
+
+
+def is_switch_value(value) -> bool:
+    return isinstance(value, bool) or value in SWITCH_VALUES
+
+
+def guard_view(config, required):
+    """config as the guards see it: an asked, invalid switch is off.
+
+    Its error is then the only one reported for its block. Repeats so that a
+    switch inside an invalid switch's block stops being asked.
+    """
+    switches = [key for key, spec in required.items() if is_switch(spec)]
+    view = config
+    for _ in switches:
+        invalid = [
+            key for key in switches
+            if is_asked(required[key], view) and not is_switch_value(lookup(config, key)[1])
+        ]
+        view = copy.deepcopy(config)
+        for key in invalid:
+            found, _value = lookup(view, key)
+            if found:
+                *parents, name = key.split(".")
+                node = view
+                for part in parents:
+                    node = node[part]
+                node[name] = "false"
+    return view
 
 
 def check_value(key, value, spec, config, issues):
@@ -363,18 +428,31 @@ def check_value(key, value, spec, config, issues):
 
 def check_required(config, required) -> list:
     issues = []
+    guards = guard_view(config, required)
     for key, spec in sorted(required.items()):
-        if not is_asked(spec, config):
+        if not is_asked(spec, guards):
             continue
         found, value = lookup(config, key)
-        if not needs_value(spec, config) and (not found or is_absent(value)):
+        if is_switch(spec):
+            accepted = f"(accepted: {', '.join(SWITCH_VALUES)})"
+            if not found:
+                issues.append(f"Missing key: {key} {accepted}")
+            elif not is_switch_value(value):
+                issues.append(f"Invalid value for {key}: {value!r} {accepted}")
+            continue
+        if not needs_value(spec, guards) and (not found or is_absent(value)):
             continue
         if not found:
             issues.append(f"Missing key: {key}")
         elif is_empty(value):
             issues.append(f"Empty value: {key}")
         else:
-            check_value(key, value, spec, config, issues)
+            before = len(issues)
+            check_value(key, value, spec, guards, issues)
+            if key in VALUE_RULES and len(issues) == before:
+                predicate, accepted_text = VALUE_RULES[key]
+                if not predicate(value):
+                    issues.append(f"Invalid value for {key}: {value!r} (accepted: {accepted_text})")
     return issues
 
 
@@ -523,8 +601,9 @@ def check_decisions(config, required, product) -> list:
     if rows is None:
         return [f"docs/PRODUCT.md has no '## {DECISIONS_HEADING}' table. Run scaffold."]
     first_approved_on = validate_discovery.first_approval_date(product)
+    guards = guard_view(config, required)
     for key, spec in sorted(required.items()):
-        if not is_asked(spec, config):
+        if not is_asked(spec, guards):
             continue
         if key not in rows:
             issues.append(f"No {DECISIONS_HEADING} row for: {key}")
@@ -601,7 +680,7 @@ def is_spec(node) -> bool:
 def describe(key, spec) -> str:
     optional = ""
     # Tested, and only ever used inside its own block: it may be left empty.
-    if spec["tests"] and all(key in guards for guards in spec["uses"]):
+    if spec["tests"] and not is_switch(spec):
         optional += " (optional)"
     conditions = [tuple(g for g in guards if g != key) for guards in spec["uses"] + spec["tests"]]
     if all(conditions):
@@ -609,6 +688,8 @@ def describe(key, spec) -> str:
             " and ".join(guards) + (" is on" if len(guards) == 1 else " are on")
             for guards in dict.fromkeys(conditions)
         ) + ")"
+    if is_switch(spec):
+        return " or ".join(SWITCH_VALUES) + optional
     if spec["kind"] == SCALAR:
         return f"value{optional}"
     fields = ", ".join(spec["fields"])

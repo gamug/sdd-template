@@ -2,6 +2,7 @@
 
 import os
 import unittest
+from unittest import mock
 
 from fixtures import CONFIG_SCRIPT, TEMPLATE, Project, read, run, write
 import validate_config
@@ -261,6 +262,10 @@ governance:  # PRODUCT.md: Governance & Workflow
 
 
 class ShippedTemplateTest(unittest.TestCase):
+    def test_shipped_template_has_no_switch(self):
+        _, required = validate_config.load_template(TEMPLATE)
+        self.assertEqual([key for key, spec in required.items() if validate_config.is_switch(spec)], [])
+
     def test_shipped_template_contract(self):
         _, required = validate_config.load_template(TEMPLATE)
         self.assertEqual(validate_config.render_skeleton(validate_config.build_tree(required)) + "\n", SHIPPED_SKELETON)
@@ -404,6 +409,73 @@ class ConditionalKeysTest(unittest.TestCase):
         template = "{{#each items}}{{#if this.extra}}{{#each this.extra}}{{this}}{{/each}}{{/if}}{{/each}}\n"
         self.assertPasses(self.project(template, items=[{"extra": "false"}]))
 
+    def test_switch_accepts_only_true_or_false(self):
+        template = "{{#if flag}}{{inner}}{{/if}}\n"
+        for value, shown in (("no", "'no'"), ("True", "'True'"), ("", "''"), (["x"], "['x']")):
+            with self.subTest(value=value):
+                result = self.run_template(self.project(template, flag=value), "check")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(f"Invalid value for flag: {shown} (accepted: true, false)", result.stdout)
+                self.assertNotIn("inner", result.stdout)
+        result = self.run_template(self.project(template), "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Missing key: flag (accepted: true, false)", result.stdout)
+        self.assertNotIn("inner", result.stdout)
+
+    def test_printed_switch_renders_as_written(self):
+        for value, rendered in (("true", "true:on\n"), ("false", "false:\n")):
+            with self.subTest(value=value):
+                project = self.project("{{flag}}:{{#if flag}}on{{/if}}\n", flag=value)
+                result = self.run_template(project, "render")
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertEqual(read(os.path.join(project.dir, ".sdd", "constitution.md")), rendered)
+
+    def test_switch_inside_an_off_block_is_not_asked(self):
+        template = "{{#if a}}{{#if b}}{{inner}}{{/if}}{{/if}}\n"
+        self.assertPasses(self.project(template, a="false"))
+        result = self.run_template(self.project(template, a="no", b="no"), "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Invalid value for a:", result.stdout)
+        self.assertNotIn("for b", result.stdout)
+        self.assertNotIn("inner", result.stdout)
+
+    def test_presence_test_accepts_free_text(self):
+        self.assertPasses(self.project("{{#if note}}{{note}}{{/if}}\n", note="no"))
+
+    def test_item_condition_is_not_a_switch(self):
+        self.assertPasses(self.project("{{#each items}}{{#if this.on}}y{{/if}}{{/each}}\n", items=[{"on": "maybe"}]))
+
+    def test_key_used_inside_and_outside_its_own_block_is_a_template_error(self):
+        for template in ("{{k}} {{#if k}}{{k}}{{/if}}\n", "{{#if k}}{{k}}{{/if}} {{k}}\n"):
+            with self.subTest(template=template):
+                self.assertFails(
+                    self.project(template, k="x"), "'k' is used both inside and outside its own {{#if k}} block"
+                )
+
+    def test_bare_this_condition_records_no_key(self):
+        self.assertPasses(self.project("{{#each xs}}{{#if this}}{{this}}{{/if}}{{/each}}\n", xs=["a"]))
+
+    def test_value_rules_apply_to_active_values(self):
+        required = validate_config.scan(validate_config.parse("{{#if flag}}{{rounds}}{{/if}}"))
+        rule = (lambda value: value.isdigit() and int(value) >= 2, "an integer >= 2")
+        with mock.patch.dict(validate_config.VALUE_RULES, {"rounds": rule}):
+            for value in ("1", "two"):
+                self.assertEqual(
+                    validate_config.check_required({"flag": "true", "rounds": value}, required),
+                    [f"Invalid value for rounds: {value!r} (accepted: an integer >= 2)"],
+                )
+            self.assertEqual(validate_config.check_required({"flag": "true", "rounds": "2"}, required), [])
+            self.assertEqual(validate_config.check_required({"flag": "false", "rounds": "1"}, required), [])
+
+    def test_scaffold_labels_switches(self):
+        project = self.project("{{#if flag}}{{inner}}{{#if other}}x{{/if}}{{/if}}\n")
+        write(project.product_path, project.product)
+        result = project.invoke("--template", project.template_path, "scaffold")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        config = read(project.config_path)
+        self.assertIn("flag:  # true or false\n", config)
+        self.assertIn("other:  # true or false (only when flag is on)\n", config)
+
     def test_scaffold_labels_conditional_keys(self):
         template = (
             "{{#if flag}}{{inner}}{{#if other}}{{both}}{{/if}}{{/if}}\n"
@@ -415,9 +487,9 @@ class ConditionalKeysTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         config = read(project.config_path)
         for line in (
-            "flag:  # value (optional)\n",
+            "flag:  # true or false\n",
             "inner:  # value (only when flag is on)\n",
-            "other:  # value (optional) (only when flag is on)\n",
+            "other:  # true or false (only when flag is on)\n",
             "both:  # value (only when flag and other are on)\n",
             "note:  # value (optional)\n",
         ):
