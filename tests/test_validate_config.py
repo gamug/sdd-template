@@ -388,6 +388,22 @@ class ConditionalKeysTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("inner:  # value\n", read(project.config_path))
 
+    def test_bare_this_condition_does_not_make_a_root_key_optional(self):
+        template = "{{#each xs}}{{#if this}}{{root}}{{/if}}{{/each}}\n"
+        project = self.project(template, xs=["a"])
+        self.assertFails(project, "Missing key: root")
+        project.set("root", "x")
+        project.write()
+        rows = [line for line in read(project.product_path).split("\n") if "`root`" not in line]
+        write(project.product_path, "\n".join(rows))
+        result = project.invoke("--template", project.template_path, "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("No Configuration Decisions row for: root", result.stdout)
+
+    def test_item_field_set_to_false_is_off(self):
+        template = "{{#each items}}{{#if this.extra}}{{#each this.extra}}{{this}}{{/each}}{{/if}}{{/each}}\n"
+        self.assertPasses(self.project(template, items=[{"extra": "false"}]))
+
     def test_scaffold_labels_conditional_keys(self):
         template = (
             "{{#if flag}}{{inner}}{{#if other}}{{both}}{{/if}}{{/if}}\n"

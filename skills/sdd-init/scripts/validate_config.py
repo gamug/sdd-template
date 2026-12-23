@@ -156,8 +156,8 @@ def new_spec(kind):
 
 
 def root_guards(guards):
-    """Drop this.* guards: they only mean something inside their own {{#each}}."""
-    return tuple(guard for guard in guards if not guard.startswith("this."))
+    """Drop this and this.* guards: they only mean something inside their own {{#each}}."""
+    return tuple(guard for guard in guards if guard != "this" and not guard.startswith("this."))
 
 
 def scan(nodes, required=None, item=None, guards=()):
@@ -169,7 +169,7 @@ def scan(nodes, required=None, item=None, guards=()):
     {{#each key}}) or a test ({{#if key}}), so that a key is needed only when
     every guard of one of its occurrences is on.
 
-    A this.* guard is ignored for a root key, even when the key also has a root
+    A this or this.* guard is ignored for a root key, even when the key also has a root
     guard: we over-ask on purpose, so the key is needed although every item
     turns that block off.
     """
