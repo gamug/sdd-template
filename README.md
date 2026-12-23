@@ -43,7 +43,7 @@ The template is based on these principles:
 └── README.md
 ```
 
-The constitution template uses `{{key}}` placeholders for scalar values, `{{#each key}}` blocks for collections, `{{#if key}}` blocks for optional content, and `{{!-- --}}` comments. `validate_config.py render` implements this subset and fails when a required value is missing. Keys used only inside an `{{#if}}` block that is off need no value or source; an empty optional key still needs its `Configuration Decisions` row.
+The constitution template uses `{{key}}` placeholders for scalar values, `{{#each key}}` blocks for collections, `{{#if key}}` blocks for optional content, and `{{!-- --}}` comments. `validate_config.py render` implements this subset and fails when a required value is missing. Keys used only inside an `{{#if}}` block that is off need no value or source; an empty optional key still needs its `Configuration Decisions` row. A key tested by `{{#if}}` and never used inside that block is a switch and accepts exactly `true` or `false`; one used inside the block takes any value, or empty to leave the block out. Using it both inside and outside its block is a template error. The switch rule applies to root keys only: `{{#if this.field}}` is always a presence test (empty or `false` turns it off; any other text, including `no`, turns it on).
 
 The files under [`skills/sdd-init/memory/`](./skills/sdd-init/memory/) are immutable template inputs. After discovery, root `config.yaml` becomes the authoritative normalized configuration. WI-003 creates the canonical project artifacts under `.sdd/`.
 
@@ -95,7 +95,7 @@ python skills/sdd-init/scripts/validate_discovery.py docs/PRODUCT.md
 
 ### WI-002: create the configuration
 
-Every placeholder in the constitution template is a decision the project must make. The skill's [Initialization Workflow](./skills/sdd-init/SKILL.md#wi-002-create-the-configuration) walks through `validate_config.py scaffold` and `check`: it builds root `config.yaml` and the `Configuration Decisions` table in `docs/PRODUCT.md`, recording the source of every value (`PRODUCT.md § <section>` or `user, YYYY-MM-DD`). Values PRODUCT.md only implies are proposed and confirmed with the user, never written silently. Keys inside an `{{#if}}` block that is off need no value or source; an empty optional key still needs its row.
+Every placeholder in the constitution template is a decision the project must make. The skill's [Initialization Workflow](./skills/sdd-init/SKILL.md#wi-002-create-the-configuration) walks through `validate_config.py scaffold` and `check`: it builds root `config.yaml` and the `Configuration Decisions` table in `docs/PRODUCT.md`, recording the source of every value (`PRODUCT.md § <section>` or `user, YYYY-MM-DD`). Values PRODUCT.md only implies are proposed and confirmed with the user, never written silently. Keys inside an `{{#if}}` block that is off need no value or source; an empty optional key still needs its row. A switch (marked `true or false` by `scaffold`) accepts exactly `true` or `false`; a presence test (marked `(optional)`) takes any value or stays empty.
 
 ### WI-003: render the constitution and create the SDD objects
 

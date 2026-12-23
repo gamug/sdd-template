@@ -56,6 +56,8 @@ def sample_value(spec, name="item"):
     def field_values(fields):
         return {field: sample_value(field_spec) for field, field_spec in fields.items()}
 
+    if validate_config.is_switch(spec):
+        return "true"
     if spec["kind"] == validate_config.SCALAR:
         return name
     if spec["kind"] == validate_config.LIST:
