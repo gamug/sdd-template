@@ -205,6 +205,189 @@ class AppearsInTest(unittest.TestCase):
         self.assertFalse(validate_config.appears_in("env", "copy .env.example"))
 
 
+# Every key, kind, optional mark and item field the shipped template yields.
+SHIPPED_SKELETON = """\
+project:  # PRODUCT.md: Dev Environment Setup / Governance & Workflow
+  name:  # value
+  kind:  # value
+  excluded_components: []  # list
+  source_dir:  # value
+  tests_dir:  # value
+  integration_branch:  # value
+runtime:  # PRODUCT.md: Tech Stack Selection / Dev Environment Setup
+  language:  # value
+  version:  # value
+  package_manager:  # value
+  lockfile:  # value
+  dependency_manifest:  # value
+project_structure:  # PRODUCT.md: Dev Environment Setup
+  tests: {}  # map of <name>: <value>
+  config: {}  # map of <name>: <value>
+naming:  # PRODUCT.md: Use Cases / Functional Requirements
+  mappings: {}  # map of <name>: <value>
+agent:  # PRODUCT.md: Governance & Workflow
+  instruction_file:  # value
+  must_exist:  # value
+  tracked:  # value
+  init_command_if_missing:  # value
+  must_reference: []  # list
+  destructive_history_boundary: {}  # map of <name>: <value>
+  scope_expansion_requires_approval: []  # list
+  leave_on_pr_branch:  # value
+commands:  # PRODUCT.md: Dev Environment Setup
+  dependency_install:  # value
+  test:  # value
+  ci_test:  # value
+  lint:  # value
+  format_check:  # value
+  type_check:  # value
+  pre_commit:  # value
+quality:  # PRODUCT.md: Governance & Workflow
+  ci_file:  # value
+  ci_gate_order: []  # list
+  commit_hook:  # value
+  secret_scanner:  # value
+code_git:  # PRODUCT.md: Governance & Workflow
+  direct_commits_to_integration_branch:  # value
+  unrelated_work_on_inflight_pr:  # value
+domain_sections: []  # list (optional) of {title, rules}; PRODUCT.md: Use Cases / Functional Requirements / ADRs
+known_constraints: []  # list; PRODUCT.md: Risk Assessment / Architecture Decision Records
+governance:  # PRODUCT.md: Governance & Workflow
+  version:  # value
+  ratified:  # value
+  last_amended:  # value
+  amendment_log_source:  # value
+"""
+
+
+class ShippedTemplateTest(unittest.TestCase):
+    def test_shipped_template_contract(self):
+        _, required = validate_config.load_template(TEMPLATE)
+        self.assertEqual(validate_config.render_skeleton(validate_config.build_tree(required)) + "\n", SHIPPED_SKELETON)
+        # Only domain_sections may be left out, and each of its items needs both fields.
+        self.assertEqual(
+            validate_config.check_required({}, required),
+            [f"Missing key: {key}" for key in sorted(required) if key != "domain_sections"],
+        )
+        self.assertEqual(
+            [i for i in validate_config.check_required({"domain_sections": [{}]}, required) if "domain_sections" in i],
+            ["Missing field: domain_sections[0].title", "Missing field: domain_sections[0].rules"],
+        )
+
+
+class ConditionalKeysTest(unittest.TestCase):
+    """Keys inside an {{#if}} block are required only when the block is on."""
+
+    def project(self, template, **values):
+        project = Project(self)
+        project.template_path = os.path.join(project.dir, "template.md")
+        write(project.template_path, template)
+        project.values, project.sources = {}, {}
+        for key, value in values.items():
+            project.set(key, value)
+        return project
+
+    def run_template(self, project, *mode):
+        # The last --template wins over the shipped one.
+        return project.run("--template", project.template_path, *mode)
+
+    def assertPasses(self, project):
+        result = self.run_template(project, "check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def assertFails(self, project, message):
+        result = self.run_template(project, "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn(message, result.stdout)
+
+    def test_enabled_block_requires_its_keys(self):
+        project = self.project("{{#if flag}}{{inner}}{{/if}}\n", flag="true")
+        self.assertFails(project, "Missing key: inner")
+        project.set("inner", "")
+        self.assertFails(project, "Empty value: inner")
+
+    def test_disabled_block_needs_no_value_or_source(self):
+        self.assertPasses(self.project("{{#if flag}}{{inner}}{{/if}}\n", flag="false"))
+
+    def test_enabled_block_requires_the_source_row(self):
+        project = self.project("{{#if flag}}{{inner}}{{/if}}\n", flag="true", inner="x")
+        project.write()
+        rows = [line for line in read(project.product_path).split("\n") if "`inner`" not in line]
+        write(project.product_path, "\n".join(rows))
+        result = project.invoke("--template", project.template_path, "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("No Configuration Decisions row for: inner", result.stdout)
+
+    def test_use_outside_a_block_requires_the_key_in_either_order(self):
+        for template in ("{{#if flag}}{{inner}}{{/if}} {{inner}}\n", "{{inner}} {{#if flag}}{{inner}}{{/if}}\n"):
+            with self.subTest(template=template):
+                self.assertFails(self.project(template, flag="false"), "Missing key: inner")
+
+    def test_nested_blocks_need_both_conditions(self):
+        template = "{{#if a}}{{#if b}}{{inner}}{{/if}}{{/if}}\n"
+        self.assertFails(self.project(template, a="true", b="true"), "Missing key: inner")
+        self.assertPasses(self.project(template, a="true", b="false"))
+        self.assertPasses(self.project(template, a="false"))
+
+    def test_key_in_two_blocks_needs_either_condition(self):
+        template = "{{#if a}}{{inner}}{{/if}} {{#if b}}{{inner}}{{/if}}\n"
+        self.assertFails(self.project(template, a="true", b="false"), "Missing key: inner")
+        self.assertFails(self.project(template, a="false", b="true"), "Missing key: inner")
+        self.assertPasses(self.project(template, a="false", b="false"))
+
+    def test_empty_self_testing_collection_still_needs_its_row(self):
+        template = "{{#if domain_sections}}{{#each domain_sections}}{{this.title}}{{/each}}{{/if}}\n"
+        project = self.project(template, domain_sections=[])
+        self.assertPasses(project)
+        del project.values["domain_sections"]
+        self.assertFails(project, "No Configuration Decisions row for: domain_sections")
+
+    def test_disabled_key_ignores_leftover_value_and_bad_row(self):
+        project = self.project("{{#if flag}}{{inner}}{{/if}}\n", flag="false")
+        project.set("inner", ["leftover"], "nonsense")
+        self.assertPasses(project)
+
+    def test_item_condition_check_and_render_agree(self):
+        template = "{{#each items}}{{this.name}}{{#if this.on}}+{{this.extra}}{{/if}};{{/each}}\n"
+        self.assertFails(
+            self.project(template, items=[{"name": "a", "on": "true"}]), "Missing field: items[0].extra"
+        )
+        project = self.project(
+            template,
+            items=[{"name": "a", "on": "true", "extra": "x"}, {"name": "b", "on": "false"}, {"name": "c"}],
+        )
+        self.assertPasses(project)
+        result = self.run_template(project, "render")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(read(os.path.join(project.dir, ".sdd", "constitution.md")), "a+x;b;c;\n")
+
+    def test_item_condition_does_not_make_a_root_key_optional(self):
+        template = "{{#each items}}{{this.name}}{{#if this.on}}{{inner}}{{/if}}{{/each}}\n"
+        project = self.project(template, items=[{"name": "a", "on": "false"}])
+        self.assertFails(project, "Missing key: inner")
+
+    def test_scaffold_labels_conditional_keys(self):
+        template = (
+            "{{#if flag}}{{inner}}{{#if other}}{{both}}{{/if}}{{/if}}\n"
+            "{{#if note}}{{note}}{{/if}}\n"
+        )
+        project = self.project(template)
+        write(project.product_path, project.product)
+        result = project.invoke("--template", project.template_path, "scaffold")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        config = read(project.config_path)
+        for line in (
+            "flag:  # value (optional)\n",
+            "inner:  # value (only when flag is on)\n",
+            "other:  # value (optional) (only when flag is on)\n",
+            "both:  # value (only when flag and other are on)\n",
+            "note:  # value (optional)\n",
+        ):
+            self.assertIn(line, config)
+        for key in ("flag", "inner", "other", "both", "note"):
+            self.assertIn(f"| `{key}` |  |  |", read(project.product_path))
+
+
 class RenderTest(unittest.TestCase):
     def test_render_keeps_values_as_written_and_verifies(self):
         project = Project(self)

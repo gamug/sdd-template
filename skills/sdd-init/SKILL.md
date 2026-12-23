@@ -151,6 +151,8 @@ This writes `config.yaml`, with the PRODUCT.md section each key usually comes fr
 validate_config.py check
 ```
 
+Keys inside an `{{#if}}` block that is off need no value and no source, and `scaffold` marks them `(only when <key> is on)`. An empty optional key still needs its row.
+
 The check fails on missing or empty keys, sources that are malformed or cite a section that doesn't contain the value, `user` dates that are invalid, in the future, or earlier than PRODUCT.md's `First approved on`, recorded values (including collections) that differ from `config.yaml`, and malformed table rows. A cited section must have no subsections, and the Approval and Configuration Decisions sections are never evidence. Values are read as written, so dates and versions such as `1.10` render unchanged.
 
 ### WI-003: render the constitution and create the SDD objects
