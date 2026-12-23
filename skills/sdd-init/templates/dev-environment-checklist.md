@@ -21,6 +21,6 @@ These answers feed the project constitution through root `config.yaml`.
 - **CI**: [The ordered quality gates. They run in the inherited `.github/workflows/validators.yml`, which is the project's CI file, including `python scripts/validate_sdd.py tracking`]
 - **Tool configuration**: [The canonical configuration file per tool and the test layout / fixture policy]
 - **Coding agent**: [Framework, instruction file (e.g. `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`), its init command, whether it is tracked in Git, and the files it must reference]
-- **Agent limits**: [Changes that require approval before scope expansion, the destructive-history boundary, and whether agents leave the working tree on the pushed PR branch]
+- **Agent limits**: [Changes that require approval before scope expansion in addition to the constitution's fixed must-ask list, the destructive-history boundary, and whether agents leave the working tree on the pushed PR branch]
 - **Naming**: [Established terms that must not be renamed]
 - **Governance**: [Initial constitution version, ratification date, and amendment log location]

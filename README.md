@@ -12,7 +12,7 @@ The template is based on these principles:
 - **Specifications precede implementation.** Requirements belong in the specification before code relies on them. Plans describe architecture, risks, verification, rollout, and rollback. Tasks make the work executable and traceable.
 - **The hierarchy is strict:** `FR > WI > Task`. Every Work Item belongs to a functional requirement, and every task belongs to exactly one Work Item.
 - **Skills and SDD objects guide the work.** The repository uses the skill files and task register as its operating procedure; ad-hoc planning prompts are not a substitute for them.
-- **Decisions are explicit and reviewable.** Missing or ambiguous information is recorded as a question for the user, never guessed.
+- **Decisions are explicit and reviewable.** Missing or ambiguous information is asked as a question to the user, never guessed.
 - **Reproducibility beats convenience.** Use the configured package manager and lockfile, keep one canonical configuration per tool, and run the same quality gates locally and in CI.
 - **Forks specialize the template rather than weakening it.** Project choices must be reflected consistently in the configuration, rendered constitution, SDD artifacts, automation, and contributor documentation.
 

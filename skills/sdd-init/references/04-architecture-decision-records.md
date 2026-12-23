@@ -22,7 +22,7 @@ Software architecture is the composition of architectural design decisions. An A
 - **Deprecated**: Decision is no longer relevant due to scope or technology shifts. Needs an explicit user decision, with who, when, and why recorded.
 - **Superseded**: Replaced by a newer ADR (must include a link to the replacing ADR ID).
 
-Allowed moves: `Proposed` to `Accepted` or `Rejected`, and `Accepted` to `Deprecated` or `Superseded`.
+Allowed moves: `Proposed` to `Accepted` or `Rejected`, and `Accepted` to `Deprecated` or `Superseded`. Amending an `Accepted` ADR keeps its status, but needs its own explicit user decision and a dated `Amendment` line.
 
 ---
 
