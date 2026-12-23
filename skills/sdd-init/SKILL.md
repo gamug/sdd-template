@@ -148,7 +148,7 @@ This writes `config.yaml`, with the PRODUCT.md section each key usually comes fr
 
 1. Fill the values `docs/PRODUCT.md` states, with source `PRODUCT.md § <section>`. The cited section must exist and contain the value (every item, for lists and maps) as a whole token. Lists and maps are recorded as compact JSON, and `|` in a value is escaped as `\|`.
 2. Define the project's domain sections (`domain_sections`: a `title` and `rules` each), such as models, services, storage, or evaluation, from the use cases, requirements, and ADRs, and confirm them with the user. Their source is always `user, YYYY-MM-DD`.
-3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both.
+3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as "The agent tiers question" below describes.
 
 ```bash
 validate_config.py check
@@ -157,6 +157,35 @@ validate_config.py check
 Keys inside an `{{#if}}` block that is off need no value and no source, and `scaffold` marks them `(only when <key> is on)`. An empty optional key still needs its row. A key marked `true or false` is a switch: it accepts exactly `true` or `false`, and anything else fails `check`. A key marked `(optional)` is a presence test: it takes any value, or stays empty to leave its block out. A template that uses such a key both inside and outside its own block is rejected. The switch rule applies to root keys only: `{{#if this.field}}` is always a presence test (empty or `false` turns it off; any other text, including `no`, turns it on).
 
 The check fails on missing or empty keys, sources that are malformed or cite a section that doesn't contain the value, `user` dates that are invalid, in the future, or earlier than PRODUCT.md's `First approved on`, recorded values (including collections) that differ from `config.yaml`, and malformed table rows. A cited section must have no subsections, and the Approval and Configuration Decisions sections are never evidence. Values are read as written, so dates and versions such as `1.10` render unchanged.
+
+#### The agent tiers question
+
+`agents.enabled` decides whether the project's Work Items are designed and reviewed by agents on three model tiers. First show the user all of the following, in the user's language:
+
+- **Status**: this is a design that has not been tried yet. No project has measured whether it saves money or improves the code.
+- **Tiers**:
+
+| Tier | Typical use | What it needs |
+| :--- | :--- | :--- |
+| `cheap` | Reader, option lists from known facts, Reviewer in round 1 and in every round of a trivial task | Little thinking: read, search, count, run checks |
+| `medium` | Developer by default, Reviewer from round 2 of a non-trivial task, routine design subtasks | Careful work from a clear design |
+| `strong` | The Manager, and any critical design subtask | Deep thinking: a decision others depend on, or one that is hard to undo |
+
+- **Flow for one Work Item**: a Reader reports the facts; a Manager splits the design, gives each subtask to a Designer on a tier it chooses, and decides; the user is asked whatever the documents do not state; the design and the tasks, each with a tier and a reason, go into a planning pull request that the user can overrule; a Developer and Reviewers do each task; the Manager checks the final review round. Trivial tasks skip the Manager.
+- **Risks**:
+  - A weak Reader can miss a file, and the Manager then decides from a wrong picture. It names its sources, and critical facts are checked twice.
+  - A weak first review can miss defects. Mutation checks and, except on trivial tasks, a stronger later round reduce this.
+  - A wrong split by the Manager reaches every task. That is why it runs on the strong tier and the final round compares the code with the design.
+  - More agents mean more runs per Work Item, so the cost can rise. Each pull request records the cost per agent.
+- **What it needs from the client**: it must start agents on a chosen model. If it does not let an agent start other agents, the main session starts them for the Manager and the rules stay the same. If it cannot choose a model per agent, `false` is recommended.
+
+Then ask for `agents.enabled`: `true` (recommended, unless the client cannot choose a model per agent; then put `false` first, mark it recommended, and say why) adds the "Agent tiers" section to the constitution and approves the spending on these agents; `false` adds nothing: there are no tiers or design agents, and the other rules, including a new reviewer session for each pull request, still apply. Never write `true` because it is recommended: the user must choose it.
+
+Always ask this question with the material above, even when PRODUCT.md states a value; do not fill `agents.*` in step 1.
+
+Only after `true`, ask for the model of each tier. The answer is one line per tier, such as `strong: <model>`, with the model names the client accepts; two tiers may share a model. Do not suggest a model you cannot confirm the client offers. When an answered model comes from a provider the coding agent does not already use, add a `Proposed` ADR to `adr.md` and ask once more, naming the model and the ADR, so one decision answers both.
+
+Record every answer with source `user, YYYY-MM-DD`. After `false`, leave the three `agents.tiers` keys and their rows empty.
 
 ### WI-003: render the constitution and create the SDD objects
 
