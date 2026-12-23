@@ -186,12 +186,12 @@ v2.0.0 adds required configuration keys, so `validate_config.py check` and `rend
 
 4. Change these existing values and their rows, also with source `user, YYYY-MM-DD`:
    - `quality.ci_gate_order`: add `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design`.
-   - `governance.version` and `governance.last_amended`: the upgrade is a MAJOR amendment, because it redefines guarantees (for example, a pull request comment no longer approves an ADR). Add a `Proposed` ADR for it to `adr.md`, and continue only when the user has accepted it.
+   - `governance.version` and `governance.last_amended`: the upgrade is a MAJOR amendment, because it redefines guarantees (for example, a pull request comment no longer approves an ADR). Set `governance.version` to the next MAJOR version after the fork's own (for example, `1.4.2` becomes `2.0.0`) and `governance.last_amended` to the date of the amendment, as `YYYY-MM-DD`. Add a `Proposed` ADR for it to `adr.md`, and continue only when the user has accepted it.
    - `project_structure.tests`, only if it allows recorded third-party data as fixtures: the constitution now forbids that.
 5. Run `validate_config.py check`, then `render`. If `check` rejects a `User interface` line in `docs/PRODUCT.md`, correct the line and ask the user to approve the document again; otherwise it needs no new approval.
 6. Bring the `.sdd/` files to the new shape, which the files of the same name in `skills/sdd-init/memory/` show:
    - `.sdd/CHANGELOG.md`: one entry with all six fields for every finished Work Item. Take the values from the Git history, never from memory. A product Work Item that had no pull request gets the `https://` link of its commit in `PRs`.
-   - `.sdd/TASKS.md`: remove the sections of finished Work Items, add the `**Completed Work Items:**` line, and replace the paragraph that starts with "Every Work Item and task carries a checkbox" with the new one.
+   - `.sdd/TASKS.md`: remove the sections of finished Work Items, add the `**Completed Work Items:**` line, and replace the paragraph that starts with "Every Work Item and task carries a checkbox" with the one in `skills/sdd-init/memory/TASKS.md`, without its sentence that starts with "This register is immutable"; "there" in the rest of it means `.sdd/TASKS.md`.
    - `.sdd/PLAN.md`: add a `**Status:**` line to every Work Item: `pending`, `in progress`, or `done`.
 7. Copy `skills/sdd-init/scripts/validate_sdd.py` to `scripts/validate_sdd.py`, and run its `tracking` and `design` modes in CI, on pull requests and on pushes to the integration branch, with Python 3.10 or later.
 8. Only when `ui.has_interface` is `true`:
