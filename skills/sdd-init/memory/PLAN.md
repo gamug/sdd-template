@@ -88,7 +88,7 @@ Create the automation needed to reproduce the environment setup from a clean che
 
 ## Interface design Work Item
 
-Used only when `.sdd/constitution.md` has an "Interface design" section. WI-003 replaces this section in `.sdd/PLAN.md` with the Work Item below, before any other Work Item from `FR-002` onward. It covers every product requirement with `**Interface:** yes`. A Work Item has one parent, so `Parent` is the lowest-numbered of them and `Also covers` lists the others, or `none`. `Acceptance criteria` lists the criteria of all of them that a screen shows. The IDs are examples: use the next free Work Item ID.
+Used only when `.sdd/constitution.md` has an "Interface design" section. WI-003 replaces this section in `.sdd/PLAN.md` with the Work Item below, before any other Work Item from `FR-002` onward. It covers every product requirement with `**Interface:** yes`, except one whose screens all existed before that section was turned on and are not being changed. A Work Item has one parent, so `Parent` is the lowest-numbered of them and `Also covers` lists the others, or `none`. `Acceptance criteria` lists the criteria of all of them that a screen shows. The IDs are examples: use the next free Work Item ID.
 
 ```text
 ### WI-007 — Design the interface with the user

@@ -231,7 +231,7 @@ Then create the remaining canonical objects from `docs/PRODUCT.md`:
 
 Preserve the hierarchy above and acceptance-criteria traceability. `FR-001` stays the initialization requirement, and product requirements are numbered from `FR-002` (discovery rejects an `FR-001` row in `docs/PRODUCT.md`). Do not modify the template inputs in `$SKILL_DIR/memory/`: progress is not tracked before this step, and it starts here: WI-001 to WI-003 are recorded in `.sdd/CHANGELOG.md`, and `.sdd/TASKS.md` holds the open Work Items.
 
-When the rendered constitution has an "Interface design" section, TASK-010 also marks each product requirement with an `**Interface:**` line and adds the design Work Item, which every Work Item that writes interface code depends on. [`references/07-ux-ui-design.md`](references/07-ux-ui-design.md) explains how that Work Item is done.
+When the rendered constitution has an "Interface design" section, TASK-010 also marks each product requirement with an `**Interface:**` line, gives every product Work Item its `**Interface work:**` line, and adds the design Work Item, which every Work Item that writes interface code depends on. [`references/07-ux-ui-design.md`](references/07-ux-ui-design.md) explains how that Work Item is done.
 
 ### WI-004 through WI-006: prepare and reproduce the environment
 
