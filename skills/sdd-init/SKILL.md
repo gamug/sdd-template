@@ -278,6 +278,7 @@ The root `adr.md` is the live record of architecture decisions. `docs/PRODUCT.md
 - [04-architecture-decision-records.md](references/04-architecture-decision-records.md): ADR lifecycle, structure, and traceability management.
 - [05-dev-environment-setup.md](references/05-dev-environment-setup.md): Local dev environment, runtimes, containers, code quality tools, and CI/CD.
 - [06-risk-and-roadmap.md](references/06-risk-and-roadmap.md): Feasibility analysis, risk matrices, and MVP roadmap planning.
+- [07-ux-ui-design.md](references/07-ux-ui-design.md): The design session, the HTML pages, and their approval. Used by the design Work Item after initialization, not by a discovery phase.
 
 ### Templates
 - [product-template.md](templates/product-template.md): The `docs/PRODUCT.md` structure; it passes `validate_discovery.py --draft`.
@@ -287,6 +288,7 @@ The root `adr.md` is the live record of architecture decisions. `docs/PRODUCT.md
 - [adr-template.md](templates/adr-template.md): Fragment for section 5, one block per ADR; each block is also seeded into `adr.md`.
 - [adr-log-template.md](templates/adr-log-template.md): Structure of the root `adr.md`, the live ADR record seeded from section 5 in Phase 4. Standalone, not a fragment of the product template.
 - [dev-environment-checklist.md](templates/dev-environment-checklist.md): Fragments for sections 6 and 8, environment and governance decisions.
+- [design/](templates/design/): Starting files for `docs/design/`: UX stories, decisions and approvals, index, one screen view, design choices, and the shared style sheet. Used only when the project has an interface.
 
 ### Initialization inputs
 - [memory/](memory/): constitution template, SPEC, PLAN, TASKS and CHANGELOG templates.
