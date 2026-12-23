@@ -106,7 +106,7 @@ Governing principles for **{{project.name}}** under a specification-driven devel
   - {{this}} {{/each}}
 - No choice is silent, however small: list every choice the documents do not state under `Choices the documents do not state` in the pull request description, or in the handoff when there is no pull request, so the user can overturn it. Write `None` when there are none.
 - A permission covers exactly what the user named: the action, the target, the purpose, and any time limit. It never extends to a similar case. Record a standing permission, with its date and limits, in the agent instruction file. The value of a secret never appears there, or in output, logs, cache files, or commits.
-- Data sent to an outside service is limited to what an `Accepted` ADR lists for that service. Requests never carry the user's name, email, or project details, in headers, URLs, or payloads, unless that ADR lists them; a client identifies itself with a generic name.
+- Data sent to an outside service is limited to what an `Accepted` ADR lists for that service. Requests never carry the user's name, email, or project details, in headers, URLs, or payloads, unless that ADR lists them; a client identifies itself with a generic name. The project's repository host and package registries, used as this constitution requires, are not outside services under this rule.
 - Every upload needs the user's explicit approval, every time; a standing permission does not cover it. An upload is publishing or transferring a file or artifact to a place outside the project repository. Pushing branches and working on pull requests in that repository, as this constitution requires, is not an upload.
 - Stop only processes you started, identified by task or process ID, unless the user asks you to stop another.
 - When a hook, plugin, or tool rewrites a prompt you send to another agent, do not use the rewritten text: resend the original unchanged and tell the user. If it is rewritten again, stop and ask. This never justifies bypassing a hook that blocks an action.
@@ -154,7 +154,7 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Keep review rounds short: for each mutant run only the tests that cover the changed code, and run the full suite once per round. Each pull request gets a new reviewer session with no context from earlier pull requests; later rounds of the same pull request may reuse it.
 - Run the full suite (`{{commands.test}}`) after the last change and before merge. Report any part that ran before a later edit, and never claim a result for a run that did not include the last change.
 - When every item of a kind must have a test, add a guard test that lists the items from the code and fails when one has no test. Do not rely on a checklist.
-- Where a task converts, imports, or generates data, its acceptance includes a run on the real pinned inputs, not only on fixtures. Commit the run's report: the command, the input versions or hashes, the counts, and the result, without raw third-party records or secrets.
+- Where a task converts, imports, or generates data, its acceptance includes a run on the real pinned inputs, not only on fixtures. Commit the run's report: the command, the input versions or hashes, the counts, and the result, without raw third-party records or secrets. When a real run is not possible, the task is not accepted until the user decides how to proceed.
 
 ## Code and Git
 
