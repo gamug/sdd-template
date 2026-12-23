@@ -139,7 +139,7 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 
 - **Version control**: [Integration branch, direct-commit policy, unrelated work on an in-flight PR, minimum review rounds per pull request (2 or more)]
 - **Commits**: [Hook enforcing the template's commit convention; secret scanner run by hooks and CI; line ending every commit message and every pull request description (leave empty for none)]
-- **CI**: [Ordered quality gates added to `.github/workflows/validators.yml`, including `python scripts/validate_sdd.py tracking`]
+- **CI**: [Ordered quality gates added to `.github/workflows/validators.yml`, including `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design`]
 - **Tool configuration**: [Canonical configuration per tool; test layout and fixture policy]
 - **Coding agent**: [Framework, instruction file, init command, tracked in Git, files it must reference]
 - **Agent limits**: [Changes needing approval in addition to the constitution's fixed must-ask list, destructive-history boundary, whether agents leave the tree on the pushed PR branch]

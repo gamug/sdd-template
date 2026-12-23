@@ -63,6 +63,7 @@ Fill in the files in `docs/design/`, replacing every `[...]` placeholder and exa
 
 - In the approval table of `decisions.md`, give each new screen view its own `pending` row in place of the `screens/screen.html` row. Keep no row for a page that does not exist.
 - Each screen view lists the story, requirement, and acceptance-criteria IDs it covers in its `sdd-covers` element, separated by spaces.
+- Write the end tag of every element, also where HTML makes it optional, such as `</p>` and `</li>`. `validate_sdd.py design` fails on a page whose tags do not balance.
 - When a screen cannot have a state, keep its section and write the reason in it.
 - Pages open from the disk without a build step or a network connection: no remote fonts, scripts, or images. The data in them is invented.
 - For a text interface, draw each state inside a `<pre>` element. For a mobile or desktop app, draw the screen at its real size.

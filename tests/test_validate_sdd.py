@@ -1,4 +1,4 @@
-"""Regression tests for validate_sdd.py tracking, run as a subprocess on small invented projects."""
+"""Regression tests for validate_sdd.py, run as a subprocess on small invented projects."""
 
 import os
 import shutil
@@ -345,6 +345,289 @@ class TrackingTest(unittest.TestCase):
         )
 
 
+SECTION = (
+    "# Constitution\n\n## Interface design\n\n"
+    '- Every screen view names what it covers in its `<meta name="sdd-covers">` element.\n'
+)
+SPEC = "# Specification\n\n" + "".join(
+    "### FR-00%d — Requirement\n\n%s- **AC-FR00%d-01:** it works\n\n"
+    % (number, "**Interface:** %s\n\n" % line if line else "", number)
+    for number, line in ((1, ""), (2, "yes"), (3, "no"))
+)
+
+
+def design_item(number, work=None, status="done", parent="FR-002", depends="none"):
+    line = "**Interface work:** %s\n" % work if work else ""
+    return "### WI-%s — Item\n\n**Parent:** %s\n**Depends on:** %s\n%s**Status:** %s\n\n" % (
+        number, parent, depends, line, status
+    )
+
+
+def design_plan(design="done", code="done", depends="WI-007", extra=""):
+    return (
+        "# Plan\n\n"
+        + design_item("006", parent="FR-001", status="pending")
+        + design_item("007", "design", design)
+        + design_item("008", "code", code, depends=depends)
+        + extra
+    )
+
+
+def html(body="", covers=None):
+    meta = "" if covers is None else '<meta name="sdd-covers" content="%s">\n' % covers
+    return "<!DOCTYPE html>\n<html>\n<head>\n%s</head>\n<body>\n%s\n</body>\n</html>\n" % (meta, body)
+
+
+PAGE_A = "docs/design/screens/a.html"
+PAGE_B = "docs/design/screens/b.html"
+INDEX = "docs/design/index.html"
+CHOICES = "docs/design/design-choices.html"
+DECISIONS = "docs/design/decisions.md"
+
+
+def row(page, status="approved", who="Product owner", when="2026-01-15"):
+    return "| `%s` | %s | %s | %s |\n" % (page, status, who, when)
+
+
+def decisions(*rows):
+    return "# Decisions\n\n## Approval\n\n| Page | Status | Approved by | Approved on |\n| :- | :- | :- | :- |\n" + "".join(rows)
+
+
+INDEX_ROW, CHOICES_ROW, A_ROW = row("index.html"), row("design-choices.html"), row("screens/a.html")
+PENDING_A = row("screens/a.html", "pending", "N/A", "N/A")
+PASSED = "[PASS] Interface design: 3 pages, 1 of them screen views."
+NOTHING = "[PASS] Interface design: nothing to check, the constitution has no such section."
+
+
+def unapproved(page, items="WI-008"):
+    return "%s is not approved, but interface code that depends on it has started (%s)" % (page, items)
+
+
+def needs_approval(page, items="WI-008"):
+    return "%s: %s needs one row with 'approved', who, and a YYYY-MM-DD date" % (unapproved(page, items), DECISIONS)
+
+
+def not_covered(page, ident):
+    return "%s covers '%s', which .sdd/SPEC.md does not have" % (page, ident)
+
+
+def no_requirement(page):
+    return "%s names no requirement in its sdd-covers element" % page
+
+
+class DesignTest(unittest.TestCase):
+    def setUp(self):
+        self.reset()
+
+    def reset(self):
+        """A new valid project."""
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        for name, text in (
+            (".sdd/constitution.md", SECTION),
+            (".sdd/SPEC.md", SPEC),
+            (".sdd/PLAN.md", design_plan()),
+            (INDEX, html("<p>Screens</p>")),
+            (CHOICES, html("<p>Colours</p>")),
+            (PAGE_A, html("<p>A</p>", "US-001 FR-002 AC-FR002-01")),
+            (DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, A_ROW)),
+        ):
+            self.put(name, text)
+
+    def path(self, name):
+        return os.path.join(self.root, *name.split("/"))
+
+    def put(self, name, text):
+        write(self.path(name), text)
+
+    def check(self, *lines, code=0):
+        result = run(SCRIPT, "--root", self.root, "design")
+        self.assertEqual(result.stdout.splitlines(), list(lines), result.stderr)
+        self.assertEqual(result.returncode, code, result.stderr)
+
+    def fails(self, *messages):
+        self.check(*("[FAIL] " + m for m in messages), code=1)
+
+    # 1
+    def test_valid_project_passes(self):
+        self.check(PASSED)
+        for folder, _, names in os.walk(self.root):
+            for name in names:
+                path = os.path.join(folder, name)
+                text = read(path)
+                with open(path, "w", encoding="utf-8-sig", newline="\r\n") as handle:
+                    handle.write(text)
+        self.check(PASSED)
+
+    # 2
+    def test_constitution_without_the_section(self):
+        shutil.rmtree(self.root)
+        os.mkdir(self.root)
+        for text in ("# Constitution\n", "# Constitution\n\n## Interface design\n\nOur own rules.\n"):
+            with self.subTest(text):
+                self.put(".sdd/constitution.md", text)
+                self.check(NOTHING)
+
+    def test_missing_files(self):
+        os.remove(self.path(".sdd/SPEC.md"))
+        os.remove(self.path(".sdd/PLAN.md"))
+        self.fails(*(".sdd/%s not found. It is created in WI-003 (TASK-010)." % n for n in ("SPEC.md", "PLAN.md")))
+        os.remove(self.path(".sdd/constitution.md"))
+        self.fails(".sdd/constitution.md not found. It is created in WI-003 (TASK-009).")
+
+    # 3
+    def test_screen_views_name_known_ids(self):
+        for covers, messages in (
+            ("US-001 AC-FR002-01", [no_requirement(PAGE_B)]),
+            (None, [no_requirement(PAGE_B)]),
+            ("FR-009", [not_covered(PAGE_B, "FR-009")]),
+            ("FR-003 AC-FR009-01", [not_covered(PAGE_B, "AC-FR009-01")]),
+            ("FR-2", [no_requirement(PAGE_B), not_covered(PAGE_B, "FR-2")]),
+        ):
+            with self.subTest(covers=covers):
+                self.put(PAGE_B, html("<p>B</p>", covers))
+                self.fails(*messages)
+
+    # 4
+    def test_requirement_needs_a_view_once_its_design_is_done(self):
+        self.put(".sdd/PLAN.md", design_plan(code="pending"))
+        os.remove(self.path(PAGE_A))
+        self.fails("FR-002 has an interface and WI-007 is done, but no screen view covers it")
+        shutil.rmtree(self.path("docs"))
+        for status in ("pending", "in progress"):
+            with self.subTest(status):
+                self.put(".sdd/PLAN.md", design_plan(design=status, code="pending"))
+                self.check("[PASS] Interface design: 0 pages, 0 of them screen views.")
+
+    # 5
+    def test_malformed_pages(self):
+        for text, message in (
+            ("<body>\n<p>a\n</body>\n", "3: unexpected </body>: <p> from line 2 is open"),
+            ("<ul>\n<li>a</ul>\n", "2: unexpected </ul>: <li> from line 2 is open"),
+            ("<p>a</p>\n</p>\n", "2: unexpected </p>: nothing is open"),
+            ("<b><i>x</b></i>\n", "1: unexpected </b>: <i> from line 1 is open"),
+            ("<body>\n<div/>\n</body>\n", "2: <div/> does not close the element: write </div>"),
+            ("<main>\n<p>a</p>\n", "1: <main> is never closed"),
+        ):
+            for name in (CHOICES, INDEX):
+                with self.subTest(text=text, name=name):
+                    self.reset()
+                    self.put(name, text)
+                    self.fails("%s:%s" % (name, message))
+
+    def test_unfinished_markup(self):
+        # The line and the wording depend on the Python version.
+        for text in ("<p>a</p>\n<!-- open\n", "<p>a</p>\n<![x[\n"):
+            with self.subTest(text):
+                self.put(INDEX, "<body>\n" + text)
+                result = run(SCRIPT, "--root", self.root, "design")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertTrue(result.stdout.startswith("[FAIL] %s:" % INDEX), result.stdout + result.stderr)
+
+    def test_accepted_markup(self):
+        body = (
+            '<br><br/><img src="a.png"><hr />\n'
+            '<svg viewBox="0 0 1 1"><g><path/></g><rect/></svg><svg/>\n'
+            "<script>var a = '</p>';</script>\n"
+            "<!-- <p> -->\n"
+            "<DIV><P>a</p></Div>"
+        )
+        self.put(INDEX, html(body))
+        self.check(PASSED)
+
+    # 6
+    def test_started_code_needs_approved_pages(self):
+        a, choices = needs_approval(PAGE_A), needs_approval(CHOICES)
+        base = (INDEX_ROW, CHOICES_ROW)
+        cases = {
+            "pending": (decisions(*base, PENDING_A), [a]),
+            "no choices row": (decisions(INDEX_ROW, A_ROW), [choices]),
+            "no decisions": (None, [choices, a]),
+            "approver N/A": (decisions(*base, row("screens/a.html", who="N/A")), [a]),
+            "approver empty": (decisions(*base, row("screens/a.html", who="")), [a]),
+            "no such date": (decisions(*base, row("screens/a.html", when="2026-02-30")), [a]),
+            "two rows": (decisions(*base, A_ROW, A_ROW), [a]),
+            "fenced": (decisions(*base) + "```text\n" + A_ROW + "```\n", [a]),
+            "other section": (decisions(*base) + "\n## Answers\n\n" + A_ROW, [a]),
+        }
+        for status in ("in progress", "done"):
+            for label, (text, messages) in cases.items():
+                with self.subTest(label, status=status):
+                    self.reset()
+                    self.put(".sdd/PLAN.md", design_plan(code=status))
+                    if text is None:
+                        os.remove(self.path(DECISIONS))
+                    else:
+                        self.put(DECISIONS, text)
+                    self.fails(*messages)
+
+    def test_pending_code_needs_no_approval(self):
+        self.put(".sdd/PLAN.md", design_plan(code="pending"))
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, PENDING_A))
+        self.check(PASSED)
+
+    def test_one_message_per_page(self):
+        self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", "code", "in progress", depends="WI-007")))
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, PENDING_A))
+        self.fails(needs_approval(PAGE_A, "WI-008, WI-009"))
+
+    # 7
+    def test_code_started_before_its_design_is_done(self):
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, PENDING_A))
+        for depends in ("WI-007", "none"):
+            with self.subTest(depends=depends):
+                self.put(".sdd/PLAN.md", design_plan("in progress", "in progress", depends))
+                self.fails(needs_approval(PAGE_A))
+
+    # 8
+    def test_redesign_allows_pages_set_back_to_pending(self):
+        self.put(DECISIONS, decisions(INDEX_ROW, CHOICES_ROW, PENDING_A))
+        self.put(".sdd/PLAN.md", design_plan(extra=design_item("012", "design", "in progress")))
+        self.check("[SKIP] %s: allowed while WI-012 is in progress" % unapproved(PAGE_A), PASSED)
+        self.put(".sdd/PLAN.md", design_plan(extra=design_item("012", "design", "done")))
+        self.fails(needs_approval(PAGE_A))
+
+    # 9
+    def test_screens_older_than_the_section(self):
+        self.put(".sdd/SPEC.md", SPEC + "### FR-004 — Old\n\n**Interface:** yes\n")
+        note = (
+            "[SKIP] FR-004 has an interface but no screen view and no design Work Item: "
+            "right only if its screens are older than the Interface design section and unchanged"
+        )
+        self.check(note, PASSED)
+        self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", "code", "in progress", "FR-004")))
+        self.check(note, "[FAIL] WI-009 is 'in progress' but no screen view covers its requirements", code=1)
+
+    # 10
+    def test_requirement_lines(self):
+        line = ".sdd/SPEC.md needs one line '**Interface:** yes' or '**Interface:** no'"
+        for label, old, new in (
+            ("missing", "**Interface:** no\n", ""),
+            ("invalid", "**Interface:** no", "**Interface:** maybe"),
+            ("repeated", "**Interface:** no\n", "**Interface:** no\n**Interface:** no\n"),
+        ):
+            with self.subTest(label):
+                self.put(".sdd/SPEC.md", SPEC.replace(old, new))
+                self.fails("FR-003 in " + line)
+
+    def test_work_item_lines(self):
+        line = "WI-009 in .sdd/PLAN.md needs one line '**Interface work:**' with design, code, or none"
+        for work, status in ((None, "pending"), ("ui", "pending"), ("ui", "done")):
+            with self.subTest(work=work, status=status):
+                self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", work, status)))
+                self.fails(line)
+        for status in ("in progress", "done"):
+            with self.subTest(missing_on=status):
+                self.put(".sdd/PLAN.md", design_plan(extra=design_item("009", None, status)))
+                self.check(PASSED)
+
+    # 11
+    def test_page_that_is_not_utf8(self):
+        with open(self.path(INDEX), "wb") as handle:
+            handle.write(b"\xff")
+        self.fails(INDEX + " is not valid UTF-8 (byte 0).")
+
+
 class FreshForkTest(unittest.TestCase):
     """The shipped memory files after TASK-010, checked by the copy TASK-015 installs."""
 
@@ -389,7 +672,39 @@ class FreshForkTest(unittest.TestCase):
         write(plan, head + "### WI-004 " + tail.replace("**Status:** pending", "**Status:** done", 1))
         self.check("[PASS] Work Item tracking: 4 closed, 2 open.", 0)
 
+    def filled_design_project(self, interface):
+        """A fork after TASK-010, with two product requirements that have an interface."""
+        project = Project(self)
+        project.set("ui.has_interface", interface)
+        result = project.run("render")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        shutil.copy(os.path.join(project.dir, ".sdd", "constitution.md"), os.path.join(self.root, ".sdd"))
+        requirements = "".join(
+            "\n### FR-%s — Product\n\n**Interface:** yes\n\n- **AC-FR%s-01:** it works\n" % (n, n) for n in ("002", "004")
+        )
+        write(os.path.join(self.root, ".sdd", "SPEC.md"), read(os.path.join(MEMORY, "SPEC.md")) + requirements)
+        self.fill_interface_design_shapes()
+
+    def check_design(self, expected):
+        result = run(self.script, "design", cwd=self.root)
+        self.assertEqual(result.stdout, expected + "\n", result.stderr)
+        self.assertEqual(result.returncode, 0)
+
+    def test_design_passes_with_the_section_and_the_shipped_pages(self):
+        self.filled_design_project("true")
+        self.check_design("[PASS] Interface design: 0 pages, 0 of them screen views.")
+        shutil.copytree(os.path.join(SKILL_DIR, "templates", "design"), os.path.join(self.root, "docs", "design"))
+        self.check_design("[PASS] Interface design: 3 pages, 1 of them screen views.")
+
+    def test_design_checks_nothing_without_the_section(self):
+        self.filled_design_project("false")
+        self.check_design(NOTHING)
+
     def test_filled_interface_design_shapes_pass(self):
+        self.fill_interface_design_shapes()
+        self.check("[PASS] Work Item tracking: 3 closed, 4 open.", 0)
+
+    def fill_interface_design_shapes(self):
         # TASK-010 replaces each template section with its fenced Work Item.
         for name, end in (("PLAN.md", "\n## Planning rules\n"), ("TASKS.md", None)):
             path = os.path.join(self.root, ".sdd", name)
@@ -398,7 +713,6 @@ class FreshForkTest(unittest.TestCase):
             stop = len(text) if end is None else text.index(end)
             shape = text[start:stop].split("\n```text\n")[1].split("\n```\n")[0]
             write(path, text[:start] + "\n" + shape + "\n" + text[stop:])
-        self.check("[PASS] Work Item tracking: 3 closed, 4 open.", 0)
 
     def test_rendered_constitution_names_the_check(self):
         project = Project(self)
@@ -414,29 +728,29 @@ PYTHON_SETUP = "a CI job that runs it sets up Python 3.10 or later if it does no
 # (file, start of the one line that carries the instruction, what that line must say)
 WIRING = (
     ("memory/TASKS.md", "- **Action:** During initialization, this task is the only place configuration questions", (
-        "Propose `python scripts/validate_sdd.py tracking` as one of the gates",
+        "Propose `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design` as two of the gates",
     )),
     ("memory/TASKS.md", "- **Action:** Create or update `.sdd/SPEC.md`", (
         "record all three in `.sdd/CHANGELOG.md`",
-        '`python "$SKILL_DIR/scripts/validate_sdd.py" tracking`; both must pass',
+        '`python "$SKILL_DIR/scripts/validate_sdd.py" tracking`, and `python "$SKILL_DIR/scripts/validate_sdd.py" design`; all three must pass',
     )),
     ("memory/TASKS.md", "- **Action:** Create `scripts/init.sh`", (
         "Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py`",
-        "run `python scripts/validate_sdd.py tracking` as a CI step",
+        "run `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design` as CI steps",
         PYTHON_SETUP,
     ) + TRIGGERS),
     ("memory/PLAN.md", "Create the automation needed", (
         "Copy `validate_sdd.py` from the skill to `scripts/`",
-        "run `python scripts/validate_sdd.py tracking` in CI",
+        "run `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design` in CI",
     ) + TRIGGERS),
     ("SKILL.md", "Create the approved folders", (
         "copy `validate_sdd.py` to `scripts/`",
-        "run its `tracking` mode in CI",
+        "run its `tracking` and `design` modes in CI",
         PYTHON_SETUP,
     ) + TRIGGERS),
     ("../../README.md", "Create the approved folders", (
         "copy `validate_sdd.py` to `scripts/`",
-        "run its `tracking` mode in CI",
+        "run its `tracking` and `design` modes in CI",
         PYTHON_SETUP,
     ) + TRIGGERS),
 )
