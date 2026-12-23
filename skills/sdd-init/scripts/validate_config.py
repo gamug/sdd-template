@@ -94,7 +94,8 @@ VALUE_RULES = {
     # The value renders inside backticks.
     "long_running.progress_library": (
         lambda value: value in ("none", "own code")
-        or (value.isprintable() and "`" not in value and value.strip().lower() not in NOT_A_LIBRARY),
+        or (value == value.strip() and value.isprintable() and "`" not in value
+            and value.lower() not in NOT_A_LIBRARY),
         "a library name without backticks, own code, or none",
     ),
 }

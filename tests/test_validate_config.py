@@ -346,7 +346,7 @@ class LongRunningTest(unittest.TestCase):
                 self.assertEqual(self.issues({"long_running": {"progress_library": value}}), [])
 
     def test_rejected_values(self):
-        for value in ("None", "Own code", "no", "yes", "true", "false", "N/A", "`tqdm`", "tqdm\nrich"):
+        for value in ("None", "Own code", "no", "yes", "true", "false", "N/A", "`tqdm`", "tqdm\nrich", " tqdm", "tqdm "):
             with self.subTest(value=value):
                 self.assertEqual(
                     self.issues({"long_running": {"progress_library": value}}),
