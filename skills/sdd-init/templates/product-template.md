@@ -139,7 +139,7 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 - **CI**: [Ordered quality gates added to `.github/workflows/validators.yml`, including `python scripts/validate_sdd.py tracking`]
 - **Tool configuration**: [Canonical configuration per tool; test layout and fixture policy]
 - **Coding agent**: [Framework, instruction file, init command, tracked in Git, files it must reference]
-- **Agent limits**: [Changes needing approval, destructive-history boundary, whether agents leave the tree on the pushed PR branch]
+- **Agent limits**: [Changes needing approval in addition to the constitution's fixed must-ask list, destructive-history boundary, whether agents leave the tree on the pushed PR branch]
 - **Naming**: [Established terms that must not be renamed]
 - **Governance**: [Initial constitution version, ratification date, amendment log location]
 
