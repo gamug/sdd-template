@@ -14,7 +14,8 @@ The acceptance criteria `AC-FR001-01` through `AC-FR001-06` are defined in [`SPE
 
 **Parent:** FR-001  
 **Depends on:** none  
-**Acceptance criteria:** AC-FR001-01
+**Acceptance criteria:** AC-FR001-01  
+**Status:** pending
 
 Run [`SKILL.md`](../SKILL.md) through all six phases. Collect the user's problem definition, actors, workflows, requirements, user stories, stack evaluation, ADRs, environment and governance decisions, risks, and roadmap in `docs/PRODUCT.md`, built from the skill's `templates/product-template.md`, and seed the root `adr.md` from its ADRs. Discovery runs first: no other FR-001 work starts before it, and `validate_config.py` refuses to run until `docs/PRODUCT.md` is approved; it does not check `adr.md`, so the acceptance of the seeded ADRs is a manual exit criterion below.
 
@@ -26,7 +27,8 @@ The skill must ask focused questions interactively. It must not guess missing in
 
 **Parent:** FR-001  
 **Depends on:** WI-001 (approved `docs/PRODUCT.md` and accepted seeded ADRs)  
-**Acceptance criteria:** AC-FR001-02
+**Acceptance criteria:** AC-FR001-02  
+**Status:** pending
 
 Build root `config.yaml` from scratch with `validate_config.py scaffold`, which lists every key required by the generic `$SKILL_DIR/memory/constitution.md` template and the PRODUCT.md section each one usually comes from.
 
@@ -42,11 +44,12 @@ Every value and its source is recorded in the `Configuration Decisions` table of
 
 **Parent:** FR-001  
 **Depends on:** WI-002  
-**Acceptance criteria:** AC-FR001-03
+**Acceptance criteria:** AC-FR001-03  
+**Status:** pending
 
 Render `.sdd/constitution.md` from root `config.yaml` and the immutable `$SKILL_DIR/memory/constitution.md` template with `validate_config.py render`. Rendering re-runs `check` and fails on any missing value or leftover placeholder; no questions are asked in this WI. The rendered file is never edited by hand: any later `config.yaml` change updates its `Configuration Decisions` row and re-runs `render`.
 
-Then create or update all SDD objects under `.sdd/`—`SPEC.md`, `PLAN.md`, `TASKS.md`, and `CHANGELOG.md`—to match the approved `docs/PRODUCT.md` definition while preserving the `FR > WI > Task` hierarchy and traceability. `FR-001` stays the initialization requirement; product requirements are numbered from `FR-002`. Task and Work Item progress starts being tracked in `.sdd/TASKS.md` here, with the tasks completed so far, and the Work Items they complete, checked.
+Then create or update all SDD objects under `.sdd/`—`SPEC.md`, `PLAN.md`, `TASKS.md`, and `CHANGELOG.md`—to match the approved `docs/PRODUCT.md` definition while preserving the `FR > WI > Task` hierarchy and traceability. `FR-001` stays the initialization requirement; product requirements are numbered from `FR-002`. Task and Work Item progress starts being tracked in `.sdd/TASKS.md` here, with WI-001 to WI-003 recorded in `.sdd/CHANGELOG.md` and WI-004 to WI-006 open.
 
 **Exit criteria:** `validate_config.py render --verify` passes, and all SDD objects agree with `docs/PRODUCT.md`.
 
@@ -54,7 +57,8 @@ Then create or update all SDD objects under `.sdd/`—`SPEC.md`, `PLAN.md`, `TAS
 
 **Parent:** FR-001  
 **Depends on:** WI-003  
-**Acceptance criteria:** AC-FR001-04
+**Acceptance criteria:** AC-FR001-04  
+**Status:** pending
 
 Create the directories, configuration locations, documentation locations, environment templates, container metadata, and other non-programmatic dependencies selected in `docs/PRODUCT.md`. Do not implement application source code in this WI.
 
@@ -64,7 +68,8 @@ Create the directories, configuration locations, documentation locations, enviro
 
 **Parent:** FR-001  
 **Depends on:** WI-004  
-**Acceptance criteria:** AC-FR001-05
+**Acceptance criteria:** AC-FR001-05  
+**Status:** pending
 
 Set up the development environment using the approach selected in `docs/PRODUCT.md`: devcontainer, Docker, host tooling, or an explicitly approved no-container setup. Configure runtimes, package managers, services, environment variables, quality tools, and CI prerequisites as applicable.
 
@@ -74,7 +79,8 @@ Set up the development environment using the approach selected in `docs/PRODUCT.
 
 **Parent:** FR-001  
 **Depends on:** WI-005  
-**Acceptance criteria:** AC-FR001-06
+**Acceptance criteria:** AC-FR001-06  
+**Status:** pending
 
 Create the automation needed to reproduce the environment setup from a clean checkout. Prefer `scripts/init.sh` when compatible with the approved environment; otherwise use the project-appropriate equivalent and document why. Configure the fork's pre-commit hook and `.github/workflows/validators.yml` with the project's own quality gates. The discovery and configuration validators serve initialization only and are not part of them.
 
@@ -84,4 +90,5 @@ Create the automation needed to reproduce the environment setup from a clean che
 
 - `TASKS.md` must contain the tasks for these Work Items, with one explicit parent WI per task.
 - Work Items and tasks must be completed in dependency order.
+- Every Work Item has a `**Status:**` line: `pending`, `in progress`, or `done`. It is `done` exactly when the Work Item is in `CHANGELOG.md`.
 - Material ambiguity is a question for the user, not an implementation guess.

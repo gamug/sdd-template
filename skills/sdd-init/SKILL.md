@@ -120,7 +120,7 @@ This skill is the whole initialization procedure. The immutable template inputs 
 
 - Execute the tasks in `memory/TASKS.md` in dependency order, starting with TASK-001 under WI-001. `memory/PLAN.md` defines FR-001 and its six Work Items. Do not skip tasks, invent unresolved decisions, or implement application code before the plan allows it.
 - The hierarchy is strict: `FR > WI > Task`. Every Work Item belongs to a functional requirement and every task to exactly one Work Item. `FR-001` is reserved for initialization; product requirements start at `FR-002`.
-- After each task: record decisions in the required SDD artifact; run the relevant validation; then, once `.sdd/TASKS.md` exists (TASK-010 creates it and checks TASK-001 through TASK-009; before that, report progress in the handoff), check the task's box there and, once every task of its Work Item is checked, the Work Item's box; and report what changed and what evidence was produced.
+- After each task: record decisions in the required SDD artifact; run the relevant validation; then, once `.sdd/TASKS.md` exists (TASK-010 creates it; before that, report progress in the handoff), check the task's box there and, when it was the last task of its Work Item, also move the Work Item to `.sdd/CHANGELOG.md`; and report what changed and what evidence was produced.
 - When information is missing, stop and ask one clear question that explains the decision, its impact, and the acceptable answers. Continue only after the user resolves it.
 
 ### Running the tooling
@@ -172,7 +172,7 @@ Then create the remaining canonical objects from `docs/PRODUCT.md`:
 .sdd/CHANGELOG.md
 ```
 
-Preserve the hierarchy above and acceptance-criteria traceability. `FR-001` stays the initialization requirement, and product requirements are numbered from `FR-002` (discovery rejects an `FR-001` row in `docs/PRODUCT.md`). Do not modify the template inputs in `$SKILL_DIR/memory/`: progress is not tracked before this step, and `.sdd/TASKS.md` starts tracking it with the completed initialization tasks and Work Items checked.
+Preserve the hierarchy above and acceptance-criteria traceability. `FR-001` stays the initialization requirement, and product requirements are numbered from `FR-002` (discovery rejects an `FR-001` row in `docs/PRODUCT.md`). Do not modify the template inputs in `$SKILL_DIR/memory/`: progress is not tracked before this step, and it starts here: WI-001 to WI-003 are recorded in `.sdd/CHANGELOG.md`, and `.sdd/TASKS.md` holds the open Work Items.
 
 ### WI-004 through WI-006: prepare and reproduce the environment
 
