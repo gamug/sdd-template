@@ -187,7 +187,7 @@ Record every answer with source `user, YYYY-MM-DD`. After `false`, leave the thr
 TASK_LINES_BLOCK = """When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `FR-002` onward also carries the two lines below, filled in by the design. Without that section, leave both out. Tasks of a Work Item that had already started when the section was turned on do not carry them.
 
 ```text
-- **Tier:** cheap, medium, or strong; one-line reason
+- **Tier:** cheap, medium, or strong (`medium` when Trivial is yes); one-line reason
 - **Trivial:** yes or no; one-line reason
 ```"""
 
