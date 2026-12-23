@@ -3,6 +3,7 @@
 {{!--
 Template input. Values come from the root config.yaml and are rendered with `validate_config.py render`; rendering fails when a required value is missing.
 Syntax: {{key}} scalar, {{#each key}} collection, {{#if key}} optional block.
+Keys inside an off {{#if}} need no value or source; an empty optional key still needs its row.
 --}}
 
 Governing principles for **{{project.name}}** under a specification-driven development workflow. Specifications and plans precede implementation and may not silently contradict this constitution.
