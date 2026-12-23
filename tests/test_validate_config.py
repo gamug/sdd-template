@@ -467,6 +467,12 @@ class ConditionalKeysTest(unittest.TestCase):
             self.assertEqual(validate_config.check_required({"flag": "true", "rounds": "2"}, required), [])
             self.assertEqual(validate_config.check_required({"flag": "false", "rounds": "1"}, required), [])
 
+    def test_value_rules_are_skipped_after_a_kind_error(self):
+        required = validate_config.scan(validate_config.parse("{{#each items}}{{this}}{{/each}}"))
+        rule = (lambda value: len(value) >= 2, "at least 2 items")
+        with mock.patch.dict(validate_config.VALUE_RULES, {"items": rule}):
+            self.assertEqual(validate_config.check_required({"items": "x"}, required), ["Expected a list: items"])
+
     def test_scaffold_labels_switches(self):
         project = self.project("{{#if flag}}{{inner}}{{#if other}}x{{/if}}{{/if}}\n")
         write(project.product_path, project.product)

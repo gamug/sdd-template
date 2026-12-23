@@ -198,7 +198,9 @@ def scan(nodes, required=None, item=None, guards=()):
 
     A tested root key is a presence test when it is used inside its own block
     and a switch (exactly true or false) otherwise; both is a TemplateError.
-    A bare {{#if this}} records no key.
+    The switch rule applies to root keys only: {{#if this.field}} is always a
+    presence test (empty or false turns it off; any other text, including "no",
+    turns it on). A bare {{#if this}} records no key.
     """
     top = required is None
     if top:
@@ -339,7 +341,7 @@ def is_empty(value) -> bool:
 def is_absent(value) -> bool:
     """A value that turns its {{#if}} block off: keys inside it need no value or source.
 
-    A switch holding anything but true or false also turns its block off (see guard_view).
+    This does not judge switches: guard_view is what turns an invalid switch off.
     """
     return is_empty(value) or value is False or (isinstance(value, str) and value.strip() == "false")
 
