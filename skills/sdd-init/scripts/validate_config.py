@@ -176,6 +176,11 @@ def classify(required):
         if any(inside) and not all(inside):
             raise TemplateError(f"'{key}' is used both inside and outside its own {{{{#if {key}}}}} block")
         spec["switch"] = not any(inside)
+        if spec["switch"] and spec["kind"] != SCALAR:
+            raise TemplateError(
+                f"'{key}' is a switch (true or false), so it cannot also be a list or mapping; "
+                f"use it inside its own {{{{#if {key}}}}} block"
+            )
 
 
 def root_guards(guards):
@@ -197,7 +202,8 @@ def scan(nodes, required=None, item=None, guards=()):
     turns that block off.
 
     A tested root key is a presence test when it is used inside its own block
-    and a switch (exactly true or false) otherwise; both is a TemplateError.
+    and a switch (exactly true or false) otherwise; both is a TemplateError, and
+    so is a switch used as a list or mapping.
     The switch rule applies to root keys only: {{#if this.field}} is always a
     presence test (empty or false turns it off; any other text, including "no",
     turns it on). A bare {{#if this}} records no key.

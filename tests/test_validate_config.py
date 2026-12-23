@@ -473,6 +473,14 @@ class ConditionalKeysTest(unittest.TestCase):
         with mock.patch.dict(validate_config.VALUE_RULES, {"items": rule}):
             self.assertEqual(validate_config.check_required({"items": "x"}, required), ["Expected a list: items"])
 
+    def test_switch_that_is_not_a_scalar_is_a_template_error(self):
+        for template in (
+            "{{#each langs}}{{this}}{{/each}}{{#if langs}}note{{/if}}\n",
+            "{{#if langs}}note{{/if}}{{#each langs}}{{this.name}}{{/each}}\n",
+        ):
+            with self.subTest(template=template):
+                self.assertFails(self.project(template, langs="true"), "'langs' is a switch")
+
     def test_scaffold_labels_switches(self):
         project = self.project("{{#if flag}}{{inner}}{{#if other}}x{{/if}}{{/if}}\n")
         write(project.product_path, project.product)
