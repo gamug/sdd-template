@@ -176,7 +176,7 @@ Preserve the hierarchy above and acceptance-criteria traceability. `FR-001` stay
 
 ### WI-004 through WI-006: prepare and reproduce the environment
 
-Create the approved folders and non-programmatic dependencies in WI-004. Set up the approved devcontainer, Docker, host-only, or no-container environment in WI-005. In WI-006, create `scripts/init.sh` or the approved equivalent so the environment can be reproduced from a clean checkout, and add the initialization checks to the fork's pre-commit hook and CI.
+Create the approved folders and non-programmatic dependencies in WI-004. Set up the approved devcontainer, Docker, host-only, or no-container environment in WI-005. In WI-006, create `scripts/init.sh` or the approved equivalent so the environment can be reproduced from a clean checkout, and add the initialization checks to the fork's pre-commit hook and CI. The agent reports a CI run over the 5-minute limit, as the constitution describes.
 
 ---
 

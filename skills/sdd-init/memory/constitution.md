@@ -112,6 +112,8 @@ Governing principles for **{{project.name}}** under a specification-driven devel
   - {{this}} {{/each}}
 - Commands must use the configured package manager and locked environment.
 - All canonical validation commands must run in isolated, deterministic CI before integration.
+- A CI run takes no more than 5 minutes, measured from the start of its first job to the end of its last, excluding queue time. The agent checks the duration of the CI runs on its pushes and pull requests.
+- When a run takes longer, the agent tells the developer in the same session, with the measured time, the slowest jobs or steps, and at least two ways to shorten the run with what each costs. The developer chooses: the agent does not change CI, or remove, skip or weaken a test, on its own. Exceeding the limit does not by itself block a merge.
 
 ## Testing and review quality
 
