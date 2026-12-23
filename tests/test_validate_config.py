@@ -235,6 +235,8 @@ agent:  # PRODUCT.md: Governance & Workflow
   destructive_history_boundary: {}  # map of <name>: <value>
   scope_expansion_requires_approval: []  # list
   leave_on_pr_branch:  # value
+long_running:  # PRODUCT.md: Dev Environment Setup
+  progress_library:  # value (accepted: a library name without backticks, own code, or none)
 commands:  # PRODUCT.md: Dev Environment Setup
   dependency_install:  # value
   test:  # value
@@ -327,6 +329,68 @@ class ReviewRulesTest(unittest.TestCase):
         result = project.invoke("scaffold")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("  min_rounds:  # value (accepted: an integer of 2 or more)\n", read(project.config_path))
+
+
+class LongRunningTest(unittest.TestCase):
+    KEY = "long_running.progress_library"
+    ACCEPTED = "a library name without backticks, own code, or none"
+    LAST_BULLET = "- Progress library for long processes: `{}`. The value `none`"
+
+    def issues(self, config):
+        _, required = validate_config.load_template(TEMPLATE)
+        return [issue for issue in validate_config.check_required(config, required) if self.KEY in issue]
+
+    def test_accepted_values(self):
+        for value in ("none", "own code", "tqdm", "rich.progress", "@scope/name"):
+            with self.subTest(value=value):
+                self.assertEqual(self.issues({"long_running": {"progress_library": value}}), [])
+
+    def test_rejected_values(self):
+        for value in ("None", "Own code", "no", "yes", "true", "false", "N/A", "`tqdm`", "tqdm\nrich", " tqdm", "tqdm "):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.issues({"long_running": {"progress_library": value}}),
+                    [f"Invalid value for {self.KEY}: {value!r} (accepted: {self.ACCEPTED})"],
+                )
+
+    def test_missing_and_empty_values(self):
+        self.assertEqual(self.issues({}), [f"Missing key: {self.KEY}"])
+        self.assertEqual(self.issues({"long_running": {"progress_library": ""}}), [f"Empty value: {self.KEY}"])
+
+    def test_every_rule_renders_with_the_value_in_the_last_bullet(self):
+        with open(TEMPLATE, "r", encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        start = next(i for i, line in enumerate(lines) if line.startswith("- A long process is a command"))
+        others = lines[start:start + 9]
+        for value in ("none", "tqdm"):
+            with self.subTest(value=value):
+                project = Project(self)
+                project.set(self.KEY, value)
+                result = project.run("render")
+                self.assertEqual(result.returncode, 0, result.stdout)
+                rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
+                self.assertIn("\n" + "\n".join(others) + "\n" + self.LAST_BULLET.format(value), rendered)
+
+    def test_product_section_is_evidence_for_none_only(self):
+        project = Project(self)
+        project.set(self.KEY, "none", "PRODUCT.md § 6")
+        result = project.run("check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        project.set(self.KEY, "tqdm", "PRODUCT.md § 6")
+        result = project.run("check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn(self.KEY, result.stdout)
+        self.assertIn("does not appear in the cited section", result.stdout)
+
+    def test_existing_fork_fails_with_two_messages(self):
+        project = Project(self)
+        del project.values[self.KEY]
+        result = project.run("check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(
+            [line.split("] ", 1)[1] for line in result.stdout.splitlines() if line.startswith("[FAIL]")],
+            [f"Missing key: {self.KEY}", f"No Configuration Decisions row for: {self.KEY}"],
+        )
 
 
 class TrailerTest(unittest.TestCase):

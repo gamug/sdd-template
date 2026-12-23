@@ -11,6 +11,7 @@ from fixtures import PRODUCT_TEMPLATE, ROOT, TEMPLATES, Project, read
 
 SKILL_DIR = os.path.join(ROOT, "skills", "sdd-init")
 SKILL = os.path.join(SKILL_DIR, "SKILL.md")
+TASKS = os.path.join(SKILL_DIR, "memory", "TASKS.md")
 ADR_LOG = os.path.join(TEMPLATES, "adr-log-template.md")
 ADR_GUIDE = os.path.join(SKILL_DIR, "references", "04-architecture-decision-records.md")
 CHECKLIST = os.path.join(TEMPLATES, "dev-environment-checklist.md")
@@ -21,6 +22,20 @@ ADR = "## Architecture decisions"
 CONDUCT = "## Coding-agent conduct"
 DATA = "## Interfaces, data, and reliability"
 TESTING = "## Testing and review quality"
+
+# They follow the rerun bullet, in this order: the first ones say "above".
+LONG_PROCESS_BULLETS = [
+    "- A long process is a command, script, or job of this project that does a finite amount of work and can take more than one minute on real inputs. Servers that run until they are stopped, test suites, and checks, installs or builds run by external tools are not long processes. When it is unclear whether a process is long, treat it as long until a measured run shows otherwise.",
+    "- A long process shows its progress: done and total, elapsed time, time left, and what it is working on now. When the total cannot be known in advance, it shows the count done and says that the total and the time left are unknown; it never invents them.",
+    "- A long process must be resumable and idempotent. The same command run again continues where it stopped, skips finished work, gives the same output as an uninterrupted run, and never starts over or deletes finished work. A long process without both is not accepted: this is a blocker in review, and its pull request does not merge until it has them. A test stops the process partway, runs the same command again, and compares the output with that of an uninterrupted run; only the parts with an approved exception to the rerun rule above may differ.",
+    "- The saved progress of a long process records the input versions and settings it was made with. When they differ from the current ones, the process stops and says so; starting over needs a separate, explicit option that is never the default. The rerun test above starts without saved progress, because a resumed run skips the work that test must repeat, and it does not compare the state file.",
+    "- A long process writes each output and state file atomically: to a temporary file in the same folder, then a rename, so a stop at any moment leaves no half-written file. Output that is not a file, such as database rows, is written in one transaction per unit of work. A unit of work is marked finished only after its output is in place.",
+    "- By default, a long process shows a bar when the stream that shows progress is a terminal, and prints plain lines at a steady interval when it is not. It accepts a switch that turns bars on or off and overrides this default, such as `--bars` and `--no-bars`.",
+    "- A long process has a state viewer: a status command or a small state file that says what finished, what is running, and what is left, so the user can check without reading logs.",
+    "- When a long process stops because of an error or an interruption it can catch, it says which step failed or was running and how to resume, such as \"run the same command again to resume\", and it exits with a failure status.",
+    "- When an agent starts anything in the background that can take more than one minute, it tells the user the expected duration and how to check the state, and it says plainly when it cannot estimate the duration. This does not replace asking first where Coding-agent conduct requires it.",
+    "- Progress library for long processes: `x-long_running-progress_library`. The value `none` means that no long process was planned when it was set, and `own code` means that progress is shown without a library; the rules above apply in every case. The first task that adds a long process creates a shared progress helper, and later long processes reuse it. If the value is still `none`, that task first asks the user to choose, then updates `config.yaml` and its `Configuration Decisions` row and renders this constitution again in the same pull request; filling in this value is not a constitution amendment. Adding a library still follows Architecture decisions.",
+]
 
 # A list is one entry with its nested items.
 CONSTITUTION_BULLETS = [
@@ -57,6 +72,7 @@ CONSTITUTION_BULLETS = [
     (CONDUCT, "- Edit files so that encoding and line endings are preserved: text stays UTF-8, untouched lines keep their line endings, and the diff shows only the intended lines."),
     (DATA, "- Pin every external input by version or hash and keep a local copy outside Git. Never commit raw third-party input files; test fixtures are small and built from invented data."),
     (DATA, "- Where the project generates files or data, a rerun on the same pinned inputs gives byte-identical output. Tests prove it by rerunning with a different hash seed (where the language has one), working folder, and line-ending setting. An exception needs the user's approval and is recorded in `.sdd/PLAN.md` with the parts that may differ."),
+    *((DATA, bullet) for bullet in LONG_PROCESS_BULLETS),
     (TESTING, "- When every item of a kind must have a test, add a guard test that lists the items from the code and fails when one has no test. Do not rely on a checklist."),
     (TESTING, "- Where a task converts, imports, or generates data, its acceptance includes a run on the real pinned inputs, not only on fixtures. Commit the run's report: the command, the input versions or hashes, the counts, and the result, without raw third-party records or secrets. When a real run is not possible, the task is not accepted until the user decides how to proceed."),
 ]
@@ -77,6 +93,27 @@ CHECKLIST_LIMITS = "- **Agent limits**: [Changes that require approval before sc
 PRODUCT_LIMITS = "- **Agent limits**: [Changes needing approval in addition to the constitution's fixed must-ask list, destructive-history boundary, whether agents leave the tree on the pushed PR branch]"
 
 README_DECISIONS = "- **Decisions are explicit and reviewable.** Missing or ambiguous information is asked as a question to the user, never guessed."
+
+
+# Whole lines, each once in its own section.
+LONG_PROCESS_LINES = [
+    (SKILL, "### Phase 5: Development Environment Setup",
+     "2. Set up linters, formatters, environment variable configurations (`.env.example`), and CI/CD pipelines. Ask which processes can take more than one minute on real inputs and which library shows their progress, and record the answer in section 6: a library name, `own code` for no library, or `none` when the user confirms that there is no such process. A library that no ADR covers yet also gets an ADR in section 5, seeded as in Phase 4."),
+    (SKILL, "### WI-002: create the configuration",
+     "3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both."),
+    (SKILL, "### WI-004 through WI-006: prepare and reproduce the environment",
+     "WI-005 and WI-006 do not create a progress helper in advance: the first task that adds a long process creates it, as the constitution describes. That is normally a product task. When the environment setup or `scripts/init.sh` itself has a long process, such as a large download done by the project's own script, the WI-005 or WI-006 task that adds it creates the helper, and the same rules apply. WI-005 installs the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`."),
+    (TASKS, "### TASK-007 — Ask the user for every remaining value",
+     "- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both."),
+    (TASKS, "### TASK-013 — Implement the selected environment setup",
+     "- **Action:** Configure the approved devcontainer, Docker, host-only, or explicitly no-container environment. If this task adds a long process, it also creates the shared progress helper the constitution describes; otherwise it creates none. Install the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`."),
+    (TASKS, "### TASK-015 — Create initialization automation",
+     "- **Action:** Create `scripts/init.sh` or the approved equivalent to reproduce the environment from a clean checkout. Configure the project's pre-commit hook (the configured `quality.commit_hook`, which also enforces the commit convention) and its CI workflow with the project's own quality gates. Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py` unchanged and run `python scripts/validate_sdd.py tracking` as a CI step, on pull requests and on pushes to the integration branch. It needs only Python 3.10 or later: a CI job that runs it sets up Python 3.10 or later if it does not already have it. The discovery and configuration validators serve initialization only; they are run during WI-001 to WI-003 and are not part of the project's hook or CI. If this task adds a long process, it also creates the shared progress helper the constitution describes; otherwise it creates none."),
+    (CHECKLIST, "## Development Environment Setup",
+     "- **Long processes**: [Processes that can take more than one minute on real inputs, and the library that shows their progress; `own code` for no library, or `none` when there is no such process]"),
+    (PRODUCT_TEMPLATE, "## 6. Development Environment Setup",
+     "- **Long processes**: [Processes that can take more than one minute on real inputs, and the library that shows their progress; `own code` for no library, or `none` when there is no such process]"),
+]
 
 
 def section(text, heading):
@@ -135,6 +172,16 @@ class ConductRulesTest(unittest.TestCase):
 
     def test_readme_decisions_line(self):
         self.assert_once(read(README), README_DECISIONS)
+
+    def test_long_process_bullets_follow_the_rerun_bullet(self):
+        rerun = next(b for _, b in CONSTITUTION_BULLETS if b.startswith("- Where the project generates"))
+        block = "\n".join([rerun, *LONG_PROCESS_BULLETS])
+        self.assert_once(section(self.rendered(), DATA), block)
+
+    def test_long_process_lines(self):
+        for path, heading, line in LONG_PROCESS_LINES:
+            with self.subTest(line=line[:60]):
+                self.assert_once(section(read(path), heading), line)
 
     def test_old_wordings_are_gone(self):
         self.assertNotIn("or a review comment", self.rendered())
