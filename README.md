@@ -168,7 +168,7 @@ After initialization, every product change follows this cycle:
 4. Execute tasks in dependency order, using applicable skills.
 5. Run the configured tests, linting, type checks, security scans, and other validation commands.
 6. Update affected SDD and architecture artifacts. A change to `config.yaml` also updates its `Configuration Decisions` row and is followed by `validate_config.py render`; a change to the approved content of `docs/PRODUCT.md` needs the user's re-approval.
-7. Check each completed task's box in `.sdd/TASKS.md`. The change that finishes a Work Item's last task closes the Work Item instead: move its section to `.sdd/CHANGELOG.md` in the shape shown there, add its ID to the `Completed Work Items` line, and set its `Status` in `.sdd/PLAN.md` to `done`.
+7. Check each completed task's box in `.sdd/TASKS.md`. The change that finishes a Work Item's last task also closes the Work Item: move its section to `.sdd/CHANGELOG.md` in the shape shown there, add its ID to the `Completed Work Items` line, and set its `Status` in `.sdd/PLAN.md` to `done`.
 
 An architecture change (for example a new runtime version, framework, library, storage engine, API contract, or schema) also needs an ADR in `adr.md`, which the user accepts before the change is implemented; the constitution's "Architecture decisions" section has the rule. `docs/PRODUCT.md` section 5 stays a frozen discovery snapshot.
 

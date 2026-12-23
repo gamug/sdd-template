@@ -120,7 +120,7 @@ This skill is the whole initialization procedure. The immutable template inputs 
 
 - Execute the tasks in `memory/TASKS.md` in dependency order, starting with TASK-001 under WI-001. `memory/PLAN.md` defines FR-001 and its six Work Items. Do not skip tasks, invent unresolved decisions, or implement application code before the plan allows it.
 - The hierarchy is strict: `FR > WI > Task`. Every Work Item belongs to a functional requirement and every task to exactly one Work Item. `FR-001` is reserved for initialization; product requirements start at `FR-002`.
-- After each task: record decisions in the required SDD artifact; run the relevant validation; then, once `.sdd/TASKS.md` exists (TASK-010 creates it; before that, report progress in the handoff), check the task's box there or, when it is the last task of its Work Item, move the Work Item to `.sdd/CHANGELOG.md`; and report what changed and what evidence was produced.
+- After each task: record decisions in the required SDD artifact; run the relevant validation; then, once `.sdd/TASKS.md` exists (TASK-010 creates it; before that, report progress in the handoff), check the task's box there and, when it was the last task of its Work Item, also move the Work Item to `.sdd/CHANGELOG.md`; and report what changed and what evidence was produced.
 - When information is missing, stop and ask one clear question that explains the decision, its impact, and the acceptable answers. Continue only after the user resolves it.
 
 ### Running the tooling
