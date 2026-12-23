@@ -366,6 +366,28 @@ class ConditionalKeysTest(unittest.TestCase):
         project = self.project(template, items=[{"name": "a", "on": "false"}])
         self.assertFails(project, "Missing key: inner")
 
+    def test_item_condition_is_ignored_beside_a_root_condition(self):
+        template = "{{#each items}}{{#if this.on}}{{#if flag}}{{inner}}{{/if}}{{/if}}{{/each}}\n"
+        items = [{"on": "false"}]
+        self.assertFails(self.project(template, items=items, flag="true"), "Missing key: inner")
+        self.assertPasses(self.project(template, items=items, flag="false"))
+
+    def test_boolean_false_turns_a_block_off(self):
+        # YAML is read as text, so a real False only reaches the functions directly.
+        required = validate_config.scan(validate_config.parse("{{#if flag}}{{inner}}{{/if}}"))
+        self.assertEqual(validate_config.check_required({"flag": False}, required), [])
+
+    def test_disabled_item_field_ignores_an_invalid_value(self):
+        template = "{{#each items}}{{#if this.on}}{{#each this.extra}}{{this}}{{/each}}{{/if}}{{/each}}\n"
+        self.assertPasses(self.project(template, items=[{"on": "false", "extra": "not-a-list"}]))
+
+    def test_key_also_used_outside_a_block_gets_no_condition_label(self):
+        project = self.project("{{inner}} {{#if flag}}{{inner}}{{/if}}\n")
+        write(project.product_path, project.product)
+        result = project.invoke("--template", project.template_path, "scaffold")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("inner:  # value\n", read(project.config_path))
+
     def test_scaffold_labels_conditional_keys(self):
         template = (
             "{{#if flag}}{{inner}}{{#if other}}{{both}}{{/if}}{{/if}}\n"

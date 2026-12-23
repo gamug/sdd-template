@@ -168,6 +168,10 @@ def scan(nodes, required=None, item=None, guards=()):
     {{#if}} keys. Each occurrence records them, as a use ({{key}} and
     {{#each key}}) or a test ({{#if key}}), so that a key is needed only when
     every guard of one of its occurrences is on.
+
+    A this.* guard is ignored for a root key, even when the key also has a root
+    guard: we over-ask on purpose, so the key is needed although every item
+    turns that block off.
     """
     if required is None:
         required = {}
