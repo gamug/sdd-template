@@ -656,6 +656,8 @@ class RenderTest(unittest.TestCase):
         rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
         section = rendered.split("## Executable commands\n")[1].split("\n## ")[0]
         self.assertIn("A CI run takes no more than 5 minutes", section)
+        self.assertIn("The agent checks the duration of the CI runs on the pull requests it works on.", section)
+        self.assertIn("The developer chooses: the agent does not change CI, or remove, skip or weaken a test, on its own.", section)
         self.assertIn("Exceeding the limit does not by itself block a merge.", section)
 
     def test_rendered_constitution_does_not_reference_the_skill(self):
