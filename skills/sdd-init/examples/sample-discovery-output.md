@@ -112,6 +112,7 @@ Evaluating Backend API Framework Options:
 - **Runtimes and version managers**: `pyenv` (Python 3.12.2), `nvm` (Node 20 LTS for frontend tools).
 - **Environment isolation**: Docker Compose running the local FastAPI server and a PostgreSQL test instance.
 - **Local services**: PostgreSQL test instance, started with `docker compose up -d`.
+- **Long processes**: `none`. No planned process can take more than one minute.
 - **Editor configuration**: Shared `.vscode/settings.json` and recommended extensions for Python, Ruff, and Docker.
 - **Configuration variables**: `.env.example` lists every required key; local values live in `.env`, which stays out of Git.
 - **Code quality**: `ruff` for linting and formatting, `mypy` for static type enforcement.
@@ -162,4 +163,4 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 - **Approved by**: Product Owner (example)
 - **First approved on**: 2026-01-15
 - **Approved on**: 2026-01-15
-- **Approved content**: `sha256:fbff5234c8229cda3636ccb9ebb50466d611890ae4fcf9ffbeec88c16eb1a6e2`
+- **Approved content**: `sha256:69c13d912a7e60304cf7472fa55fd99321074f740def55fa12b9bba906cf0c94`

@@ -7,6 +7,7 @@
 - **Runtimes and version managers**: [Language runtimes, their versions, and how they are pinned]
 - **Environment isolation**: [Devcontainer, Docker, host-only, or no-container, and why]
 - **Local services**: [Services the project needs locally and the command that starts them, or none]
+- **Long processes**: [Processes that can take more than one minute on real inputs, and the library that shows their progress; `own code` for no library, or `none` when there is no such process]
 - **Editor configuration**: [Shared workspace settings and recommended extensions]
 - **Configuration variables**: [Environment example file with every required key; where local values live and that they stay out of Git]
 - **Code quality**: [Linters, formatters, and type checkers, run by the pre-commit hook]

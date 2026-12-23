@@ -95,7 +95,7 @@ The discovery process is executed in six sequential phases and produces `docs/PR
 
 ### Phase 5: Development Environment Setup
 1. Define local and team developer environment standards: IDE setup, version control, language runtimes, version managers, package managers, and container isolation (e.g., Docker).
-2. Set up linters, formatters, environment variable configurations (`.env.example`), and CI/CD pipelines.
+2. Set up linters, formatters, environment variable configurations (`.env.example`), and CI/CD pipelines. Ask which processes can take more than one minute on real inputs and which library shows their progress, and record the answer in section 6: a library name, `own code` for no library, or `none` when the user confirms that there is no such process. A library that no ADR covers yet also gets an ADR in section 5, seeded as in Phase 4.
 3. Record the repository governance and workflow decisions the project constitution needs: integration branch and commit policy, the commit hook and secret scanner, CI gate order (run in the inherited `validators.yml`), canonical tool configuration, the coding-agent framework and its instruction file, scope-expansion approvals, whether agents leave the working tree on the pushed PR branch, and the initial governance version.
 4. **Output format**: Sections 6 and 8 of the product template, from `templates/dev-environment-checklist.md`.
 
@@ -148,7 +148,7 @@ This writes `config.yaml`, with the PRODUCT.md section each key usually comes fr
 
 1. Fill the values `docs/PRODUCT.md` states, with source `PRODUCT.md § <section>`. The cited section must exist and contain the value (every item, for lists and maps) as a whole token. Lists and maps are recorded as compact JSON, and `|` in a value is escaped as `\|`.
 2. Define the project's domain sections (`domain_sections`: a `title` and `rules` each), such as models, services, storage, or evaluation, from the use cases, requirements, and ADRs, and confirm them with the user. Their source is always `user, YYYY-MM-DD`.
-3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`.
+3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent.
 
 ```bash
 validate_config.py check
@@ -180,6 +180,8 @@ Preserve the hierarchy above and acceptance-criteria traceability. `FR-001` stay
 ### WI-004 through WI-006: prepare and reproduce the environment
 
 Create the approved folders and non-programmatic dependencies in WI-004. Set up the approved devcontainer, Docker, host-only, or no-container environment in WI-005. In WI-006, create `scripts/init.sh` or the approved equivalent so the environment can be reproduced from a clean checkout, and configure the fork's pre-commit hook and CI with the project's quality gates, copy `validate_sdd.py` to `scripts/`, and run its `tracking` mode in CI on pull requests and on pushes to the integration branch; a CI job that runs it sets up Python 3.10 or later if it does not already have it. The agent reports a CI run over the 5-minute limit, as the constitution describes.
+
+WI-005 and WI-006 do not create a progress helper in advance: the first task that adds a long process creates it, as the constitution describes. That is normally a product task. When the environment setup or `scripts/init.sh` itself has a long process, such as a large download done by the project's own script, the WI-005 or WI-006 task that adds it creates the helper, and the same rules apply. WI-005 installs the library named in `long_running.progress_library` with the other approved dependencies, unless the value is `none` or `own code`.
 
 ---
 

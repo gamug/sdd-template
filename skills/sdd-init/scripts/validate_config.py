@@ -82,12 +82,20 @@ TRAILER_RULE = (
     lambda value: len(value.split()) >= 2 and value.isprintable() and "`" not in value,
     "one full line without backticks, or empty for none",
 )
+# Near misses of the two special values, and answers that name no library.
+NOT_A_LIBRARY = ("none", "own code", "no", "yes", "true", "false", "n/a")
 VALUE_RULES = {
     "code_git.commit_trailer": TRAILER_RULE,
     "code_git.pr_trailer": TRAILER_RULE,
     "review.min_rounds": (
         lambda value: re.fullmatch(r"[1-9][0-9]*", value) is not None and value != "1",
         "an integer of 2 or more",
+    ),
+    # The value renders inside backticks.
+    "long_running.progress_library": (
+        lambda value: value in ("none", "own code")
+        or (value.isprintable() and "`" not in value and value.strip().lower() not in NOT_A_LIBRARY),
+        "a library name without backticks, own code, or none",
     ),
 }
 
@@ -98,6 +106,7 @@ SOURCE_HINTS = {
     "project_structure": "Dev Environment Setup",
     "naming": "Use Cases / Functional Requirements",
     "agent": "Governance & Workflow",
+    "long_running": "Dev Environment Setup",
     "commands": "Dev Environment Setup",
     "quality": "Governance & Workflow",
     "code_git": "Governance & Workflow",
