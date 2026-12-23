@@ -1,0 +1,46 @@
+/* Placeholder values, not a recommendation: replace each one with the user's answer. */
+:root {
+  --color-text: #000000;
+  --color-background: #ffffff;
+  --color-accent: #0000ee;
+  --color-error: #b00000;
+  --font-body: sans-serif;
+  --space: 1rem;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family: var(--font-body);
+}
+
+nav,
+main {
+  padding: var(--space);
+}
+
+nav a {
+  margin-right: var(--space);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+section {
+  margin-bottom: var(--space);
+  padding: var(--space);
+  border: 1px solid var(--color-text);
+}
+
+#error {
+  border-color: var(--color-error);
+}
+
+.swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--color-text);
+}
