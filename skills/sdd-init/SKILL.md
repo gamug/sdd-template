@@ -145,7 +145,7 @@ This writes `config.yaml`, with the PRODUCT.md section each key usually comes fr
 
 1. Fill the values `docs/PRODUCT.md` states, with source `PRODUCT.md § <section>`. The cited section must exist and contain the value (every item, for lists and maps) as a whole token. Lists and maps are recorded as compact JSON, and `|` in a value is escaped as `\|`.
 2. Define the project's domain sections (`domain_sections`: a `title` and `rules` each), such as models, services, storage, or evaluation, from the use cases, requirements, and ADRs, and confirm them with the user. Their source is always `user, YYYY-MM-DD`.
-3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (both empty for none), and quote values containing `: ` in `config.yaml`.
+3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` in `config.yaml`.
 
 ```bash
 validate_config.py check

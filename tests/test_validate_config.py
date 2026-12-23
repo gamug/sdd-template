@@ -251,8 +251,8 @@ quality:  # PRODUCT.md: Governance & Workflow
 code_git:  # PRODUCT.md: Governance & Workflow
   direct_commits_to_integration_branch:  # value
   unrelated_work_on_inflight_pr:  # value
-  commit_trailer:  # value (optional) (accepted: one full line, or empty for none)
-  pr_trailer:  # value (optional) (accepted: one full line, or empty for none)
+  commit_trailer:  # value (optional) (accepted: one full line without backticks, or empty for none)
+  pr_trailer:  # value (optional) (accepted: one full line without backticks, or empty for none)
 review:  # PRODUCT.md: Governance & Workflow
   min_rounds:  # value (accepted: an integer of 2 or more)
 domain_sections: []  # list (optional) of {title, rules}; PRODUCT.md: Use Cases / Functional Requirements / ADRs
@@ -372,18 +372,19 @@ class TrailerTest(unittest.TestCase):
                     result = project.run("check")
                     self.assertEqual(result.returncode, 1, result.stdout)
                     self.assertIn(
-                        f"Invalid value for {key}: {value!r} (accepted: one full line, or empty for none)",
+                        f"Invalid value for {key}: {value!r} (accepted: one full line without backticks, or empty for none)",
                         result.stdout,
                     )
 
     def test_trailer_is_a_single_line(self):
         _, required = validate_config.load_template(TEMPLATE)
         for key in (self.COMMIT, self.PR):
-            for value in ("two words\nmore", "two words\rmore", "two words\r\nmore", "two words\n"):
+            for value in ("two words\nmore", "two words\rmore", "two words\r\nmore", "two words\n",
+                          "two words\u2028more", "two words\x0bmore", "two words\x1cmore", "two `words`"):
                 with self.subTest(key=key, value=value):
                     config = {"code_git": {key.split(".")[1]: value}}
                     self.assertIn(
-                        f"Invalid value for {key}: {value!r} (accepted: one full line, or empty for none)",
+                        f"Invalid value for {key}: {value!r} (accepted: one full line without backticks, or empty for none)",
                         validate_config.check_required(config, required),
                     )
 

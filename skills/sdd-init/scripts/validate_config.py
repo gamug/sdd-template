@@ -79,8 +79,8 @@ SWITCH_VALUES = ("true", "false")
 # {key: (predicate, accepted_text)} for keys whose active value is restricted.
 # A trailer is a whole line, so a bare "no" or "none" is a mistake.
 TRAILER_RULE = (
-    lambda value: len(value.split()) >= 2 and "\n" not in value and "\r" not in value,
-    "one full line, or empty for none",
+    lambda value: len(value.split()) >= 2 and value.isprintable() and "`" not in value,
+    "one full line without backticks, or empty for none",
 )
 VALUE_RULES = {
     "code_git.commit_trailer": TRAILER_RULE,
