@@ -16,6 +16,7 @@
 - **Vision**: [Solution overview and value proposition]
 - **Success Metrics**: [Measurable KPIs]
 - **Personas**: [Persona: role, key goals, main pain points]
+- **User interface**: [Kinds separated by commas, e.g., web pages, dashboard; or `none`]
 
 ---
 
@@ -57,6 +58,7 @@
 - **Card**: As a [persona], I want [goal], so that [benefit].
 - **Priority**: Must Have
 - **Traceability**: `FR-002`
+- **Interface**: [The requirements above that a person sees or uses on a screen, or `none`; leave this line out when section 1 says there is no interface]
 
 #### Acceptance Criteria (Given-When-Then)
 ```gherkin

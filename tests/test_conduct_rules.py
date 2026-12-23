@@ -117,6 +117,63 @@ LONG_PROCESS_LINES = [
 ]
 
 
+USE_CASE_GUIDE = os.path.join(SKILL_DIR, "references", "01-use-case-definition.md")
+REQUIREMENTS_GUIDE = os.path.join(SKILL_DIR, "references", "02-functional-requirements.md")
+FRAGMENT = os.path.join(TEMPLATES, "prd-user-stories-template.md")
+
+STORY_INTERFACE_LINE = "- **Interface**: [The requirements above that a person sees or uses on a screen, or `none`; leave this line out when section 1 says there is no interface]"
+
+# Whole lines, each once in its own section.
+INTERFACE_LINES = [
+    (SKILL, "### Phase 1: Use Case Definition & Scoping",
+     "1. As soon as the user has said in a sentence what the application is, ask the interface question below, before any other discovery question. Record the answer as the `User interface` line in section 1 of the product template."),
+    (SKILL, "### Phase 2: Functional Requirements & User Stories",
+     "4. When the `User interface` line names a kind, write the stories for the screens together with the requirements. Every story names at least one `FR-nnn` in `Traceability` and has one `Interface` line: the requirements from its `Traceability` that a person sees or uses through the interface, or `none`. Every requirement that needs a screen is on the `Interface` line of at least one story, except a Won't Have requirement, which is on none. When the `User interface` line says `none`, leave the `Interface` lines out. Acceptance-criteria IDs do not exist yet: the design Work Item adds them to the stories later."),
+    (PRODUCT_TEMPLATE, "## 1. Executive Summary & Vision",
+     "- **User interface**: [Kinds separated by commas, e.g., web pages, dashboard; or `none`]"),
+    (PRODUCT_TEMPLATE, "## 3. Functional Requirements & User Stories", STORY_INTERFACE_LINE),
+    (FRAGMENT, "### User Story `US-001`: [Story Title]", STORY_INTERFACE_LINE),
+]
+
+INTERFACE_CHECK = "- Interface: when section 1 has a `User interface` line that names a kind, every user story traces to a defined FR and has one valid `Interface` line, and at least one story names a requirement there. A document without the line still passes, because it may have been approved before the question existed; `--draft` warns about it."
+
+INTERFACE_QUESTION = """
+
+An interface is anything people see and use on a screen, including a full-screen text interface in a terminal. A service, a library, or a command that only takes arguments and prints text has none.
+
+First tell the user, in the user's language:
+
+- **What the answer changes**: with an interface, the project gets an "Interface design" section in its constitution and a design Work Item. The user and the agent design the screens together, as static HTML pages that the user approves before any interface code is written. With `none`, both are left out.
+- **Risk of answering `none` when people need screens**: the developer designs the screens alone and the user sees them late. Changing a screen after the code exists costs more than changing a page.
+- **Cost of the step**: the design session is long and takes the user's time. It takes place after initialization, not during discovery.
+- **Limit of the pages**: they describe the design, not the running application, so the two can drift apart. Each review compares interface code with its pages, and a changed page needs a new approval.
+
+Then ask which kinds of interface the application has: `web pages`, `desktop app`, `mobile app`, `dashboard`, `text interface`, another short name the user gives, or `none`. More than one kind may apply. Put the answer that fits the user's description first and mark it as recommended.
+
+Write the kinds separated by commas, or `none`, and nothing else on the line.
+
+"""
+
+ASKING_ABOUT_THE_INTERFACE = """
+
+The first question of discovery is whether people use the application through screens, and of what kind. `SKILL.md`, "The interface question", gives the wording and the options. Record only the kind here. What the screens look like is designed with the user later, so use cases still describe what the system does.
+
+---
+
+"""
+
+STORIES_WITH_AN_INTERFACE = """
+When the application has an interface, each story also has an `Interface` line. It names the requirements of the story that a person sees or uses on a screen, or `none`:
+
+- A requirement that needs a screen and is on no story's `Interface` line is a gap: add it to a story or write a new story.
+- A story that traces to no requirement is invalid: add the missing requirement or remove the story.
+- A requirement that only the system uses, such as a storage format, is in `Traceability` but not on the `Interface` line.
+
+---
+
+"""
+
+
 TIERS_HEADING = "## Agent tiers"
 TIER_VALUES = ("x-agents-tiers-cheap", "x-agents-tiers-medium", "x-agents-tiers-strong")
 AGENT_TIERS = """
@@ -283,6 +340,28 @@ class ConductRulesTest(unittest.TestCase):
 
     def test_agent_tiers_question(self):
         self.assertEqual(section(read(SKILL), "#### The agent tiers question"), AGENT_TIERS_QUESTION)
+
+    def test_interface_question(self):
+        self.assertEqual(section(read(SKILL), "#### The interface question"), INTERFACE_QUESTION)
+
+    def test_interface_lines(self):
+        for path, heading, line in INTERFACE_LINES:
+            with self.subTest(line=line[:60]):
+                self.assert_once(section(read(path), heading), line)
+
+    def test_interface_check_is_listed(self):
+        # The "# ..." comments in the section's code block end section() early.
+        text = read(SKILL)
+        listed = text[text.index("\nThe script verifies:\n"):text.index("\nLines starting with `>`")]
+        self.assert_once(listed, INTERFACE_CHECK)
+
+    def test_interface_reference_sections(self):
+        for path, heading, text in (
+            (USE_CASE_GUIDE, "## Asking About the Interface", ASKING_ABOUT_THE_INTERFACE),
+            (REQUIREMENTS_GUIDE, "### Stories With an Interface", STORIES_WITH_AN_INTERFACE),
+        ):
+            with self.subTest(heading=heading):
+                self.assertEqual(section(read(path), heading), text)
 
     def test_agent_tier_task_lines(self):
         text = read(TASKS)

@@ -8,6 +8,11 @@ import unittest
 from fixtures import DISCOVERY_SCRIPT, FRAGMENTS, PRODUCT_TEMPLATE, SAMPLE, TEMPLATES, read, run, write
 import validate_discovery
 
+# The sample's lines that the interface question added or changed.
+USER_INTERFACE = "- **User interface**: web pages\n"
+INTERFACE_LINE = "- **Interface**: `FR-002`, `FR-003`, `FR-004`, `FR-006`\n"
+STORY_LINES = "- **Traceability**: `FR-002`, `FR-003`, `FR-004`, `FR-006`, `UC-001`\n" + INTERFACE_LINE
+
 
 class DiscoveryTest(unittest.TestCase):
     def setUp(self):
@@ -293,6 +298,81 @@ class DiscoveryTest(unittest.TestCase):
         result = self.validate(product, "--draft")
         self.assertFails(result, "Missing required section: Use Cases")
         self.assertIn("Missing required section: Risk Assessment & Roadmap", result.stdout)
+
+    def with_line(self, old, new):
+        self.assertEqual(self.sample.count(old), 1, old)
+        return self.approved(self.sample.replace(old, new))
+
+    def old_sample(self):
+        """The sample as approved before the interface question existed."""
+        product = self.sample
+        for old, new in (
+            (USER_INTERFACE, ""),
+            (STORY_LINES, "- **Traceability**: `FR-002`, `FR-003`, `UC-001`\n"),
+        ):
+            self.assertEqual(product.count(old), 1, old)
+            product = product.replace(old, new)
+        return self.approved(product)
+
+    def test_document_approved_before_the_interface_question_passes(self):
+        product = self.old_sample()
+        self.assertEqual(
+            validate_discovery.content_hash(product),
+            "sha256:69c13d912a7e60304cf7472fa55fd99321074f740def55fa12b9bba906cf0c94",
+        )
+        result = self.validate(product)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn(
+            "[SKIP] No 'User interface' line in the Executive Summary section: "
+            "stories not checked for an interface", result.stdout
+        )
+        draft = self.validate(product, "--draft")
+        self.assertEqual(draft.returncode, 0, draft.stdout)
+        self.assertIn(
+            "[WARN] No 'User interface' line in the Executive Summary section: "
+            "ask the interface question of Phase 1", draft.stdout
+        )
+
+    def test_no_interface_needs_no_interface_lines(self):
+        for value in ("none", "`none`", "None"):
+            product = self.sample.replace(INTERFACE_LINE, "")
+            product = product.replace(USER_INTERFACE, f"- **User interface**: {value}\n")
+            result = self.validate(self.approved(product))
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("[PASS] No user interface", result.stdout)
+
+    def test_user_interface_line_must_be_none_or_kinds(self):
+        message = "[FAIL] 'User interface' must be 'none', or kinds separated by commas"
+        for value in ("yes", "", "none, web pages"):
+            with self.subTest(value=value):
+                product = self.with_line(USER_INTERFACE, f"- **User interface**: {value}\n")
+                self.assertFails(self.validate(product), message)
+        twice = self.with_line(USER_INTERFACE, USER_INTERFACE * 2)
+        self.assertFails(self.validate(twice), "[FAIL] More than one 'User interface' line")
+
+    def test_story_interface_lines(self):
+        needs_one = "[FAIL] US-001: needs one 'Interface' line: 'none', or FR IDs separated by commas"
+        cases = (
+            (INTERFACE_LINE, "", needs_one),
+            (INTERFACE_LINE, INTERFACE_LINE * 2, needs_one),
+            (INTERFACE_LINE, "- **Interface**: the chart\n", needs_one),
+            (INTERFACE_LINE, "- **Interface**: `FR-002`, `FR-005`\n",
+             "[FAIL] US-001: Interface names FR-005, not in its Traceability"),
+            (STORY_LINES, "- **Traceability**: `UC-001`\n" + INTERFACE_LINE,
+             "[FAIL] US-001: Traceability names no functional requirement"),
+            (INTERFACE_LINE, "- **Interface**: none\n",
+             "[FAIL] There is a user interface, but no story names a requirement on its 'Interface' line"),
+        )
+        for old, new, message in cases:
+            with self.subTest(new=new):
+                self.assertFails(self.validate(self.with_line(old, new)), message)
+
+    def test_user_interface_outside_the_executive_summary_is_not_read(self):
+        product = self.sample.replace(USER_INTERFACE, "")
+        product = product.replace("- **Naming**:", "- **User interface**: yes\n- **Naming**:")
+        result = self.validate(self.approved(product))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[SKIP] No 'User interface' line in the Executive Summary section", result.stdout)
 
     def test_directory_mode_requires_product(self):
         self.assertEqual(run(DISCOVERY_SCRIPT, self.dir).returncode, 1)

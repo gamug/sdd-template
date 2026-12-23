@@ -1,4 +1,4 @@
-> Fragment for `## 3. Functional Requirements & User Stories` in [`product-template.md`](./product-template.md). The problem statement, vision, success metrics, and personas go in `## 1. Executive Summary & Vision`. `FR-001` is reserved for the SDD initialization requirement: number product requirements from `FR-002`. IDs use three digits and are each defined once.
+> Fragment for `## 3. Functional Requirements & User Stories` in [`product-template.md`](./product-template.md). The problem statement, vision, success metrics, personas, and `User interface` line go in `## 1. Executive Summary & Vision`. `FR-001` is reserved for the SDD initialization requirement: number product requirements from `FR-002`. IDs use three digits and are each defined once.
 
 ### Functional Requirements (EARS Syntax)
 
@@ -27,6 +27,7 @@ Repeat this `###` block for each user story.
 - **Epic**: [Epic title]
 - **Priority**: [Must Have / Should Have / Could Have / Won't Have]
 - **Traceability**: `FR-002`
+- **Interface**: [The requirements above that a person sees or uses on a screen, or `none`; leave this line out when section 1 says there is no interface]
 
 #### Acceptance Criteria (Given-When-Then)
 ```gherkin

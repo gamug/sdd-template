@@ -31,6 +31,13 @@ User stories focus on the end-user value rather than purely technical specificat
 - **Conversation**: Ongoing discussion between developers, product owners, and stakeholders to clarify nuances.
 - **Confirmation**: The acceptance criteria that define when the story is complete and verified ("Definition of Done").
 
+### Stories With an Interface
+When the application has an interface, each story also has an `Interface` line. It names the requirements of the story that a person sees or uses on a screen, or `none`:
+
+- A requirement that needs a screen and is on no story's `Interface` line is a gap: add it to a story or write a new story.
+- A story that traces to no requirement is invalid: add the missing requirement or remove the story.
+- A requirement that only the system uses, such as a storage format, is in `Traceability` but not on the `Interface` line.
+
 ---
 
 ## 3. Acceptance Criteria & Definition of Done

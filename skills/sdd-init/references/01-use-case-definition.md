@@ -30,6 +30,12 @@ To keep discovery focused and manageable:
 
 ---
 
+## Asking About the Interface
+
+The first question of discovery is whether people use the application through screens, and of what kind. `SKILL.md`, "The interface question", gives the wording and the options. Record only the kind here. What the screens look like is designed with the user later, so use cases still describe what the system does.
+
+---
+
 ## Checklist for Effective Use Cases
 
 - [ ] Does the title use an active verb-noun format?
