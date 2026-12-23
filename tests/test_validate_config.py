@@ -294,7 +294,7 @@ class ReviewRulesTest(unittest.TestCase):
         self.assertEqual(set(validate_config.VALUE_RULES) - set(required), set())
 
     def test_min_rounds_is_an_integer_of_2_or_more(self):
-        for value in ("1", "0", "-2", "2.0", "two"):
+        for value in ("1", "0", "-2", "2.0", "two", "03", " 3", "+3", "3\n", "\u0663", "1\u0663"):
             with self.subTest(value=value):
                 self.assertEqual(
                     self.issues({"review": {"min_rounds": value}}),
@@ -305,6 +305,10 @@ class ReviewRulesTest(unittest.TestCase):
                 self.assertEqual(self.issues({"review": {"min_rounds": value}}), [])
         self.assertEqual(self.issues({}), [f"Missing key: {self.KEY}"])
         self.assertEqual(self.issues({"review": {"min_rounds": ""}}), [f"Empty value: {self.KEY}"])
+
+    def test_min_rounds_has_no_digit_limit(self):
+        # int() refuses strings over 4300 digits; the rule must not call it.
+        self.assertEqual(self.issues({"review": {"min_rounds": "9" * 5000}}), [])
 
     def test_constitution_states_the_configured_rounds(self):
         project = Project(self)

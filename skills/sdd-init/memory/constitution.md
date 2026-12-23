@@ -119,7 +119,7 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Integration branch: `{{project.integration_branch}}`; direct commits allowed: {{code_git.direct_commits_to_integration_branch}}.
 - Verify branch freshness before editing.
 - The task is the unit of delivery: one task, one short-lived branch, one pull request that contains only that task's change. Direct commits, where allowed above, never deliver a task.
-- Every pull request gets at least {{review.min_rounds}} review rounds before merge. A round is a review posted as a pull request comment, then a commit that fixes what it found. Each later round also checks that the earlier fixes hold.
+- Every pull request gets at least {{review.min_rounds}} review rounds before merge. A round is a review posted as a pull request comment, then a commit that fixes its blockers and nits; the comment or the commit says why any nit is left unfixed, and a round that finds nothing to fix needs no commit. Each later round also checks that the earlier fixes hold.
 - That number is a minimum: add another round whenever the last one reports a blocker or its fixes are large enough to need a second look.
 - A review comment lists blockers first, then nits, and states what was checked. A comment that only approves is not a review round.
 - Tick the task's checkbox in the pull request that finishes it; the task counts as done when that pull request is merged.

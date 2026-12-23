@@ -79,7 +79,7 @@ SWITCH_VALUES = ("true", "false")
 # {key: (predicate, accepted_text)} for keys whose active value is restricted.
 VALUE_RULES = {
     "review.min_rounds": (
-        lambda value: re.fullmatch(r"[1-9][0-9]*", value) is not None and int(value) >= 2,
+        lambda value: re.fullmatch(r"[1-9][0-9]*", value) is not None and value != "1",
         "an integer of 2 or more",
     ),
 }
