@@ -117,6 +117,9 @@ VALUE_RULES = {
     "ui.kinds": KINDS_RULE,
 }
 
+# What the row of an empty optional key may hold.
+NO_VALUE = ("", "none", "[]")
+
 # Where the discovery workflow records each top-level decision.
 SOURCE_HINTS = {
     "project": "Dev Environment Setup / Governance & Workflow",
@@ -692,6 +695,9 @@ def check_decisions(config, required, product) -> list:
         else:
             issues.extend(check_user_date(key, source, first_approved_on))
         if not found or is_empty(value):
+            # A required key is already reported; an optional one would silently leave its text out.
+            if not needs_value(spec, guards) and recorded.lower() not in NO_VALUE:
+                issues.append(f"Recorded value for {key} ({recorded!r}) differs from config.yaml (no value)")
             continue
         if isinstance(value, (list, dict)):
             try:
