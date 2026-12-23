@@ -305,6 +305,24 @@ class TrackingTest(unittest.TestCase):
             "(expected #n or https:// links, comma separated; 'none' only for FR-001)"
         )
 
+    def test_fences_opened_on_list_lines(self):
+        finished = work_item("003", task("004", done=True, parent="WI-003"))
+        for marker, pad, mark in (("- ", "  ", "```"), ("1. ", "   ", "~~~"), ("    * ", "      ", "```")):
+            with self.subTest(marker):
+                block = "%s%sbash\n%s- [x] **Done**\n%s%s\n" % (marker, mark, pad, pad, mark)
+                self.write(tasks=tasks_file(OPEN + block))
+                self.assert_passes(1, 1)
+                self.write(tasks=tasks_file(OPEN + block + "\n" + finished + block), plan=PLAN + planned("003", "pending"))
+                self.assert_fails("Every task of WI-003 is checked: move it to .sdd/CHANGELOG.md")
+
+    def test_backticks_in_the_info_string_do_not_open_a_fence(self):
+        self.write(tasks=tasks_file(OPEN + "``` `inline` ```\n"))
+        self.assert_passes(1, 1)
+
+    def test_heading_without_id_ends_the_task_section(self):
+        self.write(tasks=tasks_file(OPEN + "### Notes\n\n- **Work Item:** WI-009\n"))
+        self.assert_passes(1, 1)
+
     # 6
     def test_independent_mistakes_are_all_reported(self):
         self.write(tasks=tasks_file(work_item("002", task("003", done=True))), changelog=closed(Evidence=None))

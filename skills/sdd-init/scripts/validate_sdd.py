@@ -18,7 +18,9 @@ FILES = ("TASKS.md", "PLAN.md", "CHANGELOG.md")
 STATUSES = ("pending", "in progress", "done")
 HEADER = "**Completed Work Items:**"
 HEADING = re.compile(r" {0,3}(#{1,6})[ \t]+(.*)")
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+# An opening fence is indented at most 3 spaces, or follows a list marker at any depth.
+OPENING_FENCE = re.compile(r"( {0,3}|[ \t]*(?:(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)+)(`{3,}|~{3,})(.*)")
+CLOSING_FENCE = re.compile(r"( *)(`{3,}|~{3,})")
 # An ID the heading text starts with, after any markup such as ** or [; prose that only mentions one is free.
 LEADING_ID = re.compile(r"[\W_]*(WI|TASK)-[0-9]", re.IGNORECASE)
 DONE_BOX = re.compile(r"- \[([ xX])\] \*\*Done\*\*")
@@ -66,14 +68,19 @@ class Section:
 def visible_lines(name, text, errors):
     """(number, line) for every line outside code fences."""
     fence = opened = None
+    deepest = 0  # the largest indent that still closes the open fence
     for number, line in enumerate(text.split("\n"), 1):
         line = line.rstrip()
-        match = FENCE.fullmatch(line)
         if fence:
-            if match and match.group(1).startswith(fence) and not match.group(2):
+            match = CLOSING_FENCE.fullmatch(line)
+            if match and len(match.group(1)) <= deepest and match.group(2).startswith(fence):
                 fence = None
-        elif match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
-            fence, opened = match.group(1), number
+            continue
+        match = OPENING_FENCE.fullmatch(line)
+        if match and not (match.group(2)[0] == "`" and "`" in match.group(3)):
+            prefix, fence, opened = match.group(1), match.group(2), number
+            # In a list item the closer is indented to the item's content.
+            deepest = len(prefix) + 3 if prefix.strip() else 3
         else:
             yield number, line
     if fence:
