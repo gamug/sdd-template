@@ -397,9 +397,12 @@ TRIGGERS = ("on pull requests", "on pushes to the integration branch")
 PYTHON_SETUP = "a CI job that runs it sets up Python 3.10 or later if it does not already have it"
 # (file, start of the one line that carries the instruction, what that line must say)
 WIRING = (
+    ("memory/TASKS.md", "- **Action:** This task is the only place configuration questions", (
+        "Propose `python scripts/validate_sdd.py tracking` as one of the gates",
+    )),
     ("memory/TASKS.md", "- **Action:** Create or update `.sdd/SPEC.md`", (
         "record all three in `.sdd/CHANGELOG.md`",
-        '`python "$SKILL_DIR/scripts/validate_sdd.py" tracking`',
+        '`python "$SKILL_DIR/scripts/validate_sdd.py" tracking`; both must pass',
     )),
     ("memory/TASKS.md", "- **Action:** Create `scripts/init.sh`", (
         "Copy `$SKILL_DIR/scripts/validate_sdd.py` to `scripts/validate_sdd.py`",
