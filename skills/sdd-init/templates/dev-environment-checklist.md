@@ -16,7 +16,7 @@
 
 These answers feed the project constitution through root `config.yaml`.
 
-- **Version control**: [Integration branch, whether direct commits to it are allowed, and the policy for unrelated work on an in-flight pull request]
+- **Version control**: [Integration branch, whether direct commits to it are allowed, the policy for unrelated work on an in-flight pull request, and the minimum review rounds per pull request (2 or more)]
 - **Commits**: [The hook that enforces the template's commit convention (Conventional Commits with the `[FR][WI][TASK]` suffix), and the secret scanner that hooks and CI run]
 - **CI**: [The ordered quality gates. They run in the inherited `.github/workflows/validators.yml`, which is the project's CI file]
 - **Tool configuration**: [The canonical configuration file per tool and the test layout / fixture policy]

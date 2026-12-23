@@ -134,7 +134,7 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 
 > Fragment: [`dev-environment-checklist.md`](./dev-environment-checklist.md), "Governance & Workflow".
 
-- **Version control**: [Integration branch, direct-commit policy, unrelated work on an in-flight PR]
+- **Version control**: [Integration branch, direct-commit policy, unrelated work on an in-flight PR, minimum review rounds per pull request (2 or more)]
 - **Commits**: [Hook enforcing the template's commit convention; secret scanner run by hooks and CI]
 - **CI**: [Ordered quality gates added to `.github/workflows/validators.yml`]
 - **Tool configuration**: [Canonical configuration per tool; test layout and fixture policy]

@@ -251,6 +251,8 @@ quality:  # PRODUCT.md: Governance & Workflow
 code_git:  # PRODUCT.md: Governance & Workflow
   direct_commits_to_integration_branch:  # value
   unrelated_work_on_inflight_pr:  # value
+review:  # PRODUCT.md: Governance & Workflow
+  min_rounds:  # value (accepted: an integer of 2 or more)
 domain_sections: []  # list (optional) of {title, rules}; PRODUCT.md: Use Cases / Functional Requirements / ADRs
 known_constraints: []  # list; PRODUCT.md: Risk Assessment / Architecture Decision Records
 governance:  # PRODUCT.md: Governance & Workflow
@@ -278,6 +280,50 @@ class ShippedTemplateTest(unittest.TestCase):
             [i for i in validate_config.check_required({"domain_sections": [{}]}, required) if "domain_sections" in i],
             ["Missing field: domain_sections[0].title", "Missing field: domain_sections[0].rules"],
         )
+
+
+class ReviewRulesTest(unittest.TestCase):
+    KEY = "review.min_rounds"
+
+    def issues(self, config):
+        _, required = validate_config.load_template(TEMPLATE)
+        return [issue for issue in validate_config.check_required(config, required) if self.KEY in issue]
+
+    def test_every_value_rule_names_a_shipped_key(self):
+        _, required = validate_config.load_template(TEMPLATE)
+        self.assertEqual(set(validate_config.VALUE_RULES) - set(required), set())
+
+    def test_min_rounds_is_an_integer_of_2_or_more(self):
+        for value in ("1", "0", "-2", "2.0", "two", "03", " 3", "+3", "3\n", "\u0663", "1\u0663"):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.issues({"review": {"min_rounds": value}}),
+                    [f"Invalid value for {self.KEY}: {value!r} (accepted: an integer of 2 or more)"],
+                )
+        for value in ("2", "10"):
+            with self.subTest(value=value):
+                self.assertEqual(self.issues({"review": {"min_rounds": value}}), [])
+        self.assertEqual(self.issues({}), [f"Missing key: {self.KEY}"])
+        self.assertEqual(self.issues({"review": {"min_rounds": ""}}), [f"Empty value: {self.KEY}"])
+
+    def test_min_rounds_has_no_digit_limit(self):
+        # int() refuses strings over 4300 digits; the rule must not call it.
+        self.assertEqual(self.issues({"review": {"min_rounds": "9" * 5000}}), [])
+
+    def test_constitution_states_the_configured_rounds(self):
+        project = Project(self)
+        project.set(self.KEY, "3")
+        result = project.run("render")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
+        self.assertIn("Every pull request gets at least 3 review rounds before merge.", rendered)
+
+    def test_scaffold_comment_shows_the_accepted_values(self):
+        project = Project(self)
+        write(project.product_path, project.product)
+        result = project.invoke("scaffold")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("  min_rounds:  # value (accepted: an integer of 2 or more)\n", read(project.config_path))
 
 
 class ConditionalKeysTest(unittest.TestCase):
