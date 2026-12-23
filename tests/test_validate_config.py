@@ -235,6 +235,12 @@ agent:  # PRODUCT.md: Governance & Workflow
   destructive_history_boundary: {}  # map of <name>: <value>
   scope_expansion_requires_approval: []  # list
   leave_on_pr_branch:  # value
+agents:
+  enabled:  # true or false
+  tiers:
+    cheap:  # value (only when agents.enabled is on) (accepted: a model name without backticks or |)
+    medium:  # value (only when agents.enabled is on) (accepted: a model name without backticks or |)
+    strong:  # value (only when agents.enabled is on) (accepted: a model name without backticks or |)
 long_running:  # PRODUCT.md: Dev Environment Setup
   progress_library:  # value (accepted: a library name without backticks, own code, or none)
 commands:  # PRODUCT.md: Dev Environment Setup
@@ -268,22 +274,115 @@ governance:  # PRODUCT.md: Governance & Workflow
 
 
 class ShippedTemplateTest(unittest.TestCase):
-    def test_shipped_template_has_no_switch(self):
+    def test_shipped_template_switches(self):
         _, required = validate_config.load_template(TEMPLATE)
-        self.assertEqual([key for key, spec in required.items() if validate_config.is_switch(spec)], [])
+        self.assertEqual(
+            [key for key, spec in required.items() if validate_config.is_switch(spec)], ["agents.enabled"]
+        )
 
     def test_shipped_template_contract(self):
         _, required = validate_config.load_template(TEMPLATE)
         self.assertEqual(validate_config.render_skeleton(validate_config.build_tree(required)) + "\n", SHIPPED_SKELETON)
         # Only these may be left out, and each domain section needs both fields.
         optional = ("code_git.commit_trailer", "code_git.pr_trailer", "domain_sections")
+        # The models are asked only when the switch is on.
+        tiers = ("agents.tiers.cheap", "agents.tiers.medium", "agents.tiers.strong")
         self.assertEqual(
             validate_config.check_required({}, required),
-            [f"Missing key: {key}" for key in sorted(required) if key not in optional],
+            [
+                f"Missing key: {key}" + (" (accepted: true, false)" if key == "agents.enabled" else "")
+                for key in sorted(required)
+                if key not in optional + tiers
+            ],
         )
         self.assertEqual(
             [i for i in validate_config.check_required({"domain_sections": [{}]}, required) if "domain_sections" in i],
             ["Missing field: domain_sections[0].title", "Missing field: domain_sections[0].rules"],
+        )
+
+
+class AgentTiersTest(unittest.TestCase):
+    SWITCH = "agents.enabled"
+    TIERS = ("agents.tiers.cheap", "agents.tiers.medium", "agents.tiers.strong")
+    ACCEPTED = "a model name without backticks or |"
+
+    def issues(self, enabled, **tiers):
+        _, required = validate_config.load_template(TEMPLATE)
+        config = {"agents": {"enabled": enabled, "tiers": tiers}}
+        return [issue for issue in validate_config.check_required(config, required) if "agents." in issue]
+
+    def failures(self, result):
+        self.assertEqual(result.returncode, 1, result.stdout)
+        return [line.split("] ", 1)[1] for line in result.stdout.splitlines() if line.startswith("[FAIL]")]
+
+    def test_enabled_needs_every_model_and_its_row(self):
+        for key in self.TIERS:
+            with self.subTest(key=key, case="missing"):
+                project = Project(self)
+                del project.values[key]
+                self.assertEqual(
+                    self.failures(project.run("check")),
+                    [f"Missing key: {key}", f"No Configuration Decisions row for: {key}"],
+                )
+            with self.subTest(key=key, case="empty"):
+                project = Project(self)
+                project.set(key, "")
+                self.assertEqual(self.failures(project.run("check")), [f"Empty value: {key}"])
+            with self.subTest(key=key, case="no row"):
+                project = Project(self)
+                project.write()
+                rows = read(project.product_path).split("\n")
+                write(project.product_path, "\n".join(r for r in rows if not r.startswith(f"| `{key}` |")))
+                self.assertEqual(
+                    self.failures(project.invoke("check")), [f"No Configuration Decisions row for: {key}"]
+                )
+
+    def test_disabled_needs_no_model(self):
+        project = Project(self)
+        project.set(self.SWITCH, "false")
+        for key in self.TIERS:
+            del project.values[key]
+        for mode in ("check", "render"):
+            result = project.run(mode)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_switch_is_exactly_true_or_false(self):
+        for value in ("yes", "no", "True", ""):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.issues(value),
+                    [f"Invalid value for {self.SWITCH}: {value!r} (accepted: true, false)"],
+                )
+
+    def test_rejected_models(self):
+        rejected = (*validate_config.NOT_A_MODEL, "None", "`model-a`", "a|b", "model\na", " model-a", "model-a ")
+        self.assertEqual(
+            validate_config.NOT_A_MODEL,
+            ("none", "no", "yes", "true", "false", "n/a", "cheap", "medium", "strong"),
+        )
+        for value in rejected:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.issues("true", cheap=value, medium=value, strong=value),
+                    [f"Invalid value for {key}: {value!r} (accepted: {self.ACCEPTED})" for key in self.TIERS],
+                )
+
+    def test_accepted_models(self):
+        # Two tiers may hold the same model.
+        for value in ("model-a", "vendor/model-a:1.5", "Model A 1.5"):
+            with self.subTest(value=value):
+                self.assertEqual(self.issues("true", cheap=value, medium=value, strong=value), [])
+
+    def test_existing_fork_fails_with_two_messages(self):
+        project = Project(self)
+        for key in (self.SWITCH, *self.TIERS):
+            del project.values[key]
+        self.assertEqual(
+            self.failures(project.run("check")),
+            [
+                f"Missing key: {self.SWITCH} (accepted: true, false)",
+                f"No Configuration Decisions row for: {self.SWITCH}",
+            ],
         )
 
 

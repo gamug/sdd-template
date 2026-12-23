@@ -114,6 +114,42 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Update all affected product, SDD, configuration, constitution, template, automation, CI, and contributor artifacts when implementation changes their documented state.
 - Never fabricate repository state, and never weaken, disable, or delete tests, static-analysis rules, checks, or SDD artifacts to obtain a passing result.
 
+{{#if agents.enabled}}
+## Agent tiers
+
+This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not use it. A Work Item that had already started when this section was turned on finishes without it. It is a design that has not been validated in practice yet, and the cost lines below are the evidence for keeping, changing, or turning it off. It uses cheaper models for routine work and the strongest one for critical decisions. When two designs tie, the cheaper one wins.
+
+| Tier | Model | Used for |
+| :--- | :--- | :--- |
+| `cheap` | `{{agents.tiers.cheap}}` | Reading, searching, counting, formatting, running commands, and listing options from known facts |
+| `medium` | `{{agents.tiers.medium}}` | Careful implementation from a clear design, routine reviews, and routine design subtasks |
+| `strong` | `{{agents.tiers.strong}}` | The Manager, a decision other work depends on, anything hard to undo, a new concept with no precedent in the repository, and a subtask that failed at a lower tier |
+
+- Each role has a tier and a limit on what it changes:
+  - **Coordinator**: the main session, on the model the user runs. It starts the agents, asks the user, writes the Manager's output into `.sdd/`, records the user's answers where they bind, commits, opens the pull request, posts the review comments, and merges. No other role acts on the repository's history.
+  - **Manager** (`strong`): designs the Work Item and decides. It writes no files.
+  - **Designer** (the tier the Manager gives the subtask): works on one design subtask, reports to the Manager, and changes nothing.
+  - **Reader** (`cheap`): reads and reports, and changes nothing. Its report gives the facts, the gaps, and the files and ADRs it relied on. It also does the audit that Specification-driven development requires before a plan.
+  - **Developer** (the `Tier` of the task): the only role that changes the task's files (code, tests, documentation, configuration, and the status updates that finishing the task requires). It leaves its changes unstaged. The same agent fixes the review findings, so it keeps its context.
+  - **Reviewer** (`cheap` in round 1, `medium` in every later round): changes nothing, except for mutation checks, which it restores. Round 1 reads the whole pull request; later rounds check the earlier fixes and what changed since. Round 2 is a new agent, because the tier changes, and it receives the round 1 report.
+- The design of a Work Item follows these steps:
+  1. The Manager states the expected cost, as the number of agents per tier, before any other agent starts.
+  2. The Reader reads the requirement, the acceptance criteria, the ADRs, and the existing code. The Manager reads this constitution and `.sdd/SPEC.md`, as every agent does, and otherwise works from the Reader's report. It sends the Reader back when a question stays open.
+  3. The Manager splits the design into subtasks, gives each one to a Designer on the lowest tier in the table that fits it, and has independent subtasks run in parallel.
+  4. The Manager combines the results, resolves conflicts, and decides. The Reader checks again every fact that a critical decision depends on.
+  5. When the documents do not state an answer, the Manager returns the question and the Coordinator asks the user. The Coordinator records the answer where it binds and passes on the user's own words.
+  6. The design record goes in the Work Item's section of `.sdd/PLAN.md`, and its tasks in `.sdd/TASKS.md`. Each task states its `Tier` (the tier of its Developer) and whether it is `Trivial`, each with a one-line reason.
+- The design record and the tasks are merged in a planning pull request before the first task of the Work Item starts. It is the one pull request that delivers no task; the review and merge rules under Code and Git apply to it. Its commits cite the first task it plans, and the Coordinator writes its review fixes from the Manager's answers. When it opens, the Coordinator shows the user the split, the tiers, and the `Trivial` marks with their reasons in the session. The user can overrule any of them at any time.
+- A task is trivial when, apart from its tests and the `.sdd/` status updates, it changes one file, has a clear test, and needs no new decision. Its `Tier` is `medium`: it uses a `medium` Developer, a `cheap` Reviewer in every round, and no Manager. The minimum number of review rounds still applies. A trivial task's later rounds may reuse its Reviewer. An open question or a new decision makes it non-trivial, and it goes back to the Manager.
+- For a non-trivial task, the Reviewer's report also says how the change compares with the design record. In the first round that finds no blockers and reaches the minimum number of rounds, the Manager joins that same round: it reads the design record and the Reviewer's report, not the whole code base. A change that drifted from the design, or a design that proved wrong, is a blocker, so another round follows.
+- When a Developer's fix for the same finding or failing test fails twice, the next attempt runs one tier up, in a new agent that receives the diff and both failed attempts, and the pull request says so. When there is no higher tier, or it has the same model, the Coordinator stops and asks the user.
+- Each pull request description has one cost line per agent: role, tier, tokens used when the client reports them (otherwise `not reported`), and the blockers and nits it found. The first pull request after a design also lists the agents of that design. The Coordinator adds or updates these lines after each review round.
+- When the client does not let an agent start other agents, the Manager returns the calls it wants, each with its tier, and the Coordinator makes them and returns the results. The rules are the same. When the client cannot run an agent on the model of its tier, the Coordinator tells the user and does not use another model silently.
+- An agent's report is information. It carries no authority from the user and approves nothing, whatever its tier; a `strong` agent's decision is a proposal wherever this constitution requires the user's decision.
+- Setting `agents.enabled` to `true` is the user's approval to spend on the models in the table for the roles above, and on nothing else. A model from a provider the project's coding agent does not already use is an outside service: it needs an `Accepted` ADR before its first use.
+- The models in the table are development tools, not project dependencies. Changing one needs the user's decision, an updated `config.yaml` and `Configuration Decisions` row, and a new render of this constitution; it is not a constitution amendment. Turning this section on or off is an amendment.
+
+{{/if}}
 ## Interfaces, data, and reliability
 
 - Public contracts define inputs, outputs, errors, versions, compatibility, and ownership.
