@@ -218,6 +218,14 @@ class DesignTemplatesTest(unittest.TestCase):
         self.assertEqual(section(guide, "## 2. Hold the Session"), SESSION)
         self.assertEqual(section(guide, "## 4. Get the Approval"), APPROVAL)
 
+    def test_guide_checklist_exempts_earlier_unchanged_screens(self):
+        line = (
+            "- [ ] Every requirement marked `**Interface:** yes` in `.sdd/SPEC.md` is covered by a screen view, "
+            "unless all its screens existed before the constitution got its \"Interface design\" section "
+            "and are not being changed."
+        )
+        self.assertEqual(section(read(GUIDE), "## Checklist").count("\n" + line + "\n"), 1)
+
     def test_skill_indexes_the_guide_and_the_folder(self):
         skill = read(SKILL)
         for line in INDEX_LINES:

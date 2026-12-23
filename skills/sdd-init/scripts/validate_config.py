@@ -91,6 +91,12 @@ MODEL_RULE = (
     and value.lower() not in NOT_A_MODEL,
     "a model name without backticks or |",
 )
+KINDS_RULE = (
+    lambda value: all(isinstance(kind, str) and validate_discovery.is_interface_kind(kind)
+                      and "|" not in kind for kind in value)
+    and len({kind.lower() for kind in value}) == len(value),
+    "interface kinds such as web pages, each once, without commas, backticks or |",
+)
 VALUE_RULES = {
     "code_git.commit_trailer": TRAILER_RULE,
     "code_git.pr_trailer": TRAILER_RULE,
@@ -108,6 +114,7 @@ VALUE_RULES = {
     "agents.tiers.cheap": MODEL_RULE,
     "agents.tiers.medium": MODEL_RULE,
     "agents.tiers.strong": MODEL_RULE,
+    "ui.kinds": KINDS_RULE,
 }
 
 # Where the discovery workflow records each top-level decision.
@@ -118,6 +125,7 @@ SOURCE_HINTS = {
     "naming": "Use Cases / Functional Requirements",
     "agent": "Governance & Workflow",
     "long_running": "Dev Environment Setup",
+    "ui": "Executive Summary & Vision",
     "commands": "Dev Environment Setup",
     "quality": "Governance & Workflow",
     "code_git": "Governance & Workflow",

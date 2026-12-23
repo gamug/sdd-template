@@ -389,6 +389,17 @@ class FreshForkTest(unittest.TestCase):
         write(plan, head + "### WI-004 " + tail.replace("**Status:** pending", "**Status:** done", 1))
         self.check("[PASS] Work Item tracking: 4 closed, 2 open.", 0)
 
+    def test_filled_interface_design_shapes_pass(self):
+        # TASK-010 replaces each template section with its fenced Work Item.
+        for name, end in (("PLAN.md", "\n## Planning rules\n"), ("TASKS.md", None)):
+            path = os.path.join(self.root, ".sdd", name)
+            text = read(path)
+            start = text.index("\n## Interface design Work Item\n")
+            stop = len(text) if end is None else text.index(end)
+            shape = text[start:stop].split("\n```text\n")[1].split("\n```\n")[0]
+            write(path, text[:start] + "\n" + shape + "\n" + text[stop:])
+        self.check("[PASS] Work Item tracking: 3 closed, 4 open.", 0)
+
     def test_rendered_constitution_names_the_check(self):
         project = Project(self)
         result = project.run("render")

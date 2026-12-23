@@ -68,7 +68,7 @@ Fill in the files in `docs/design/`, replacing every `[...]` placeholder and exa
 
 ## Checklist
 
-- [ ] Every requirement marked `**Interface:** yes` in `.sdd/SPEC.md` is covered by a screen view.
+- [ ] Every requirement marked `**Interface:** yes` in `.sdd/SPEC.md` is covered by a screen view, unless all its screens existed before the constitution got its "Interface design" section and are not being changed.
 - [ ] Every ID in the pages exists.
 - [ ] Every screen view has its four states and is reachable from `index.html`.
 - [ ] Every page has a row in `decisions.md`, and every row is `approved`.

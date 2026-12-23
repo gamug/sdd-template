@@ -77,7 +77,7 @@ When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `
 - **Work Item:** WI-002
 - **Depends on:** TASK-006
 - **Acceptance criteria:** AC-FR001-02
-- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as "The agent tiers question" in `$SKILL_DIR/SKILL.md` describes: show the tiers, the flow, the risks, and that the design has not been tried yet, before asking for `agents.enabled`, and ask for the three models only after `true`.
+- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as "The agent tiers question" in `$SKILL_DIR/SKILL.md` describes: show the tiers, the flow, the risks, and that the design has not been tried yet, before asking for `agents.enabled`, and ask for the three models only after `true`. Set the `ui` keys as "The interface keys" in `$SKILL_DIR/SKILL.md` describes.
 
 ### TASK-008 — Validate config.yaml
 
@@ -105,7 +105,7 @@ When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `
 - **Work Item:** WI-003
 - **Depends on:** TASK-009
 - **Acceptance criteria:** AC-FR001-03
-- **Action:** Create or update `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and `.sdd/CHANGELOG.md` to match the approved `docs/PRODUCT.md` and preserve traceability. Keep `FR-001` and its Work Items as the initialization requirement and add the product requirements from `docs/PRODUCT.md`, which are numbered from `FR-002`. Carry this task register into `.sdd/TASKS.md` without WI-001, WI-002, and WI-003: this task completes the last of them, so record all three in `.sdd/CHANGELOG.md` with `PRs: none`, list them in the `Completed Work Items` line, and set their `Status` to `done` in `.sdd/PLAN.md`. WI-004 to WI-006 stay open. Progress is tracked there from now on. Finish with `validate_config.py render --verify` and `python "$SKILL_DIR/scripts/validate_sdd.py" tracking`; both must pass.
+- **Action:** Create or update `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and `.sdd/CHANGELOG.md` to match the approved `docs/PRODUCT.md` and preserve traceability. Keep `FR-001` and its Work Items as the initialization requirement and add the product requirements from `docs/PRODUCT.md`, which are numbered from `FR-002`. Carry this task register into `.sdd/TASKS.md` without WI-001, WI-002, and WI-003: this task completes the last of them, so record all three in `.sdd/CHANGELOG.md` with `PRs: none`, list them in the `Completed Work Items` line, and set their `Status` to `done` in `.sdd/PLAN.md`. WI-004 to WI-006 stay open. When `.sdd/constitution.md` has an "Interface design" section, write `**Interface:** yes` under the heading of every product requirement in `.sdd/SPEC.md` that a story's `Interface` line in `docs/PRODUCT.md` names, or that the user confirmed in TASK-007 when the document has no such lines, and `**Interface:** no` under every other one; then add the design Work Item to `.sdd/PLAN.md` and `.sdd/TASKS.md`, replacing the "Interface design Work Item" section of each template with the filled shape. Give every product Work Item in `.sdd/PLAN.md` its `**Interface work:**` line, and name the design Work Item in the `Depends on` line of each one whose value is `code`. Without that constitution section, leave out the lines and both template sections. Progress is tracked there from now on. Finish with `validate_config.py render --verify` and `python "$SKILL_DIR/scripts/validate_sdd.py" tracking`; both must pass.
 
 ## WI-004 — Create folders and non-programmatic dependencies
 
@@ -166,3 +166,49 @@ When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `
 - **Depends on:** TASK-015
 - **Acceptance criteria:** AC-FR001-06
 - **Action:** Re-run initialization, verify actionable failures, and document the recovery/reproduction procedure for contributors.
+
+## Interface design Work Item
+
+Used only when `.sdd/constitution.md` has an "Interface design" section. TASK-010 replaces this section in `.sdd/TASKS.md` with the Work Item below. The IDs are examples: use the next free ones, the Work Item ID and parent from `.sdd/PLAN.md`, and all of its acceptance criteria in every task.
+
+```text
+## WI-007 — Design the interface with the user
+
+- [ ] **Done** (checked only when every task below is checked)
+
+### TASK-017 — Collect the UX stories
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-016
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Set up `docs/design/` and write `ux-stories.md` as step 1 of `$SKILL_DIR/references/07-ux-ui-design.md` describes, never copying over an existing file.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+
+### TASK-018 — Hold the design session
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-017
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Ask the user about every item in step 2 of the guide, one decision at a time, and record each answer in `docs/design/decisions.md`. Draft pages made during the session may be part of this pull request, with `pending` rows.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+
+### TASK-019 — Build the pages
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-018
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Build every new or changed page as step 3 of the guide describes, each with a `pending` row in `docs/design/decisions.md`. Ask the user about anything the answers do not settle.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+
+### TASK-020 — Get the user's approval
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-019
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Present the pages, change what the user rejects, and record the approval of every page as step 4 of the guide describes. This task is not done while any row in `docs/design/decisions.md` is `pending`.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+```

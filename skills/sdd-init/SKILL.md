@@ -165,7 +165,7 @@ This writes `config.yaml`, with the PRODUCT.md section each key usually comes fr
 
 1. Fill the values `docs/PRODUCT.md` states, with source `PRODUCT.md § <section>`. The cited section must exist and contain the value (every item, for lists and maps) as a whole token. Lists and maps are recorded as compact JSON, and `|` in a value is escaped as `\|`.
 2. Define the project's domain sections (`domain_sections`: a `title` and `rules` each), such as models, services, storage, or evaluation, from the use cases, requirements, and ADRs, and confirm them with the user. Their source is always `user, YYYY-MM-DD`.
-3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as "The agent tiers question" below describes.
+3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as "The agent tiers question" below describes. Set the `ui` keys as "The interface keys" below describes.
 
 ```bash
 validate_config.py check
@@ -204,6 +204,14 @@ Only after `true`, ask for the model of each tier. The answer is one line per ti
 
 Record every answer with source `user, YYYY-MM-DD`. After `false`, leave the three `agents.tiers` keys and their rows empty.
 
+#### The interface keys
+
+`ui.has_interface` turns on the "Interface design" section of the constitution, and `ui.kinds` lists the kinds of interface.
+
+- When `docs/PRODUCT.md` has a `User interface` line, propose `false` for `none` and `true` for anything else, and ask the user to confirm it. Record it with source `user, YYYY-MM-DD` and the date of this confirmation, because the document does not hold the word `true` or `false`. Copy the kinds from the line to `ui.kinds`, with source `PRODUCT.md § Executive Summary & Vision`.
+- When it has no such line, it was approved before the question existed. Do not edit it: that would need a new approval. Ask the interface question of Phase 1 now and record the answer in the `ui` keys only, with source `user, YYYY-MM-DD`. When there is an interface, also propose which product requirements a person sees or uses through it and ask the user to confirm the list. Report the list in the handoff; TASK-010 writes it to `.sdd/SPEC.md`.
+- After `false`, leave `ui.kinds` and its row empty.
+
 ### WI-003: render the constitution and create the SDD objects
 
 ```bash
@@ -222,6 +230,8 @@ Then create the remaining canonical objects from `docs/PRODUCT.md`:
 ```
 
 Preserve the hierarchy above and acceptance-criteria traceability. `FR-001` stays the initialization requirement, and product requirements are numbered from `FR-002` (discovery rejects an `FR-001` row in `docs/PRODUCT.md`). Do not modify the template inputs in `$SKILL_DIR/memory/`: progress is not tracked before this step, and it starts here: WI-001 to WI-003 are recorded in `.sdd/CHANGELOG.md`, and `.sdd/TASKS.md` holds the open Work Items.
+
+When the rendered constitution has an "Interface design" section, TASK-010 also marks each product requirement with an `**Interface:**` line, gives every product Work Item its `**Interface work:**` line, and adds the design Work Item, which every Work Item that writes interface code depends on. [`references/07-ux-ui-design.md`](references/07-ux-ui-design.md) explains how that Work Item is done.
 
 ### WI-004 through WI-006: prepare and reproduce the environment
 
