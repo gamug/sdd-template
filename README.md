@@ -103,7 +103,7 @@ Every placeholder in the constitution template is a decision the project must ma
 
 ### WI-004 through WI-006: prepare and reproduce the environment
 
-Create the approved folders and non-programmatic dependencies in WI-004. Set up the approved devcontainer, Docker, host-only, or no-container environment in WI-005. In WI-006, create `scripts/init.sh` or the approved equivalent so the environment can be reproduced from a clean checkout, and add the initialization checks to the fork's pre-commit hook and CI (see [Ongoing development workflow](#ongoing-development-workflow)).
+Create the approved folders and non-programmatic dependencies in WI-004. Set up the approved devcontainer, Docker, host-only, or no-container environment in WI-005. In WI-006, create `scripts/init.sh` or the approved equivalent so the environment can be reproduced from a clean checkout, and configure the fork's pre-commit hook and CI with the project's quality gates, copy `validate_sdd.py` to `scripts/`, and run its `tracking` mode in CI on pull requests and on pushes to the integration branch (see [Ongoing development workflow](#ongoing-development-workflow)).
 
 ## Getting started after forking
 
@@ -122,7 +122,7 @@ Before starting the agent, prepare:
 3. The agent's workspace set to the root of the fork, with access to the repository's terminal and Git history.
 4. Any framework-specific configuration required to allow file edits, command execution, and human approval for consequential actions.
 5. Access to the user who will answer discovery questions. The agent must not invent answers when the project has not yet defined its use case.
-6. Python 3.10 or later and [`uv`](https://docs.astral.sh/uv/) on the host. The initialization tooling (`validate_discovery.py` and `validate_config.py`, which needs the PyYAML version pinned in `skills/sdd-init/scripts/requirements.txt`, installed by `uv run --with-requirements`) runs in WI-001 to WI-003, before the project's own environment exists.
+6. Python 3.10 or later and [`uv`](https://docs.astral.sh/uv/) on the host. The initialization tooling (`validate_discovery.py` and `validate_config.py`, which needs the PyYAML version pinned in `skills/sdd-init/scripts/requirements.txt`, installed by `uv run --with-requirements`) runs in WI-001 to WI-003, before the project's own environment exists. The fork's CI also needs Python 3.10 or later, for `validate_sdd.py tracking`.
 
 Do not create `config.yaml` or application source code manually before the agent starts. The initial tasks define when those files are created. Apart from the initialization tooling above, the project's runtime, package manager, container tooling, and other prerequisites are discovered and configured by WI-001 through WI-006.
 
@@ -174,7 +174,7 @@ An architecture change (for example a new runtime version, framework, library, s
 
 When a fork merges a template update that changes `skills/sdd-init/memory/constitution.md`, it must also re-run `validate_config.py render`, because `render --verify` fails while `.sdd/constitution.md` is out of date.
 
-The validators, the template tests and the sample check prepare the repository; the pre-commit hook and CI that WI-006 configures run the project's own quality gates, not the skill's.
+The validators, the template tests and the sample check prepare the repository; the pre-commit hook and CI that WI-006 configures run the project's own quality gates, not the skill's; the one exception is the copy of `validate_sdd.py` that CI runs.
 
 Every production code commit must use Conventional Commits and include the traceability suffix required by the constitution:
 

@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from fixtures import ROOT, SCRIPTS
+from fixtures import ROOT, SCRIPTS, Project, read, run, write
 
 SCRIPT = os.path.join(SCRIPTS, "validate_sdd.py")
 MEMORY = os.path.join(ROOT, "skills", "sdd-init", "memory")
@@ -42,6 +42,14 @@ def closed(number="001", **override):
     values = dict(FIELDS, **override)
     lines = "".join("- **%s:** %s\n" % (k, v) for k, v in values.items() if v is not None)
     return "## WI-%s — Closed\n\n%s\n" % (number, lines)
+
+
+def take_section(text, number):
+    """Split one Work Item section off a TASKS.md text: (rest, section)."""
+    start = text.index("## WI-%s " % number)
+    end = text.find("\n## WI-", start + 1)
+    end = len(text) if end < 0 else end + 1
+    return text[:start] + text[end:], text[start:end]
 
 
 def tasks_file(sections, header="WI-001"):
@@ -330,6 +338,58 @@ class TrackingTest(unittest.TestCase):
             "Every task of WI-002 is checked: move it to .sdd/CHANGELOG.md",
             "WI-001 in .sdd/CHANGELOG.md: missing field 'Evidence'",
         )
+
+
+class FreshForkTest(unittest.TestCase):
+    """The shipped memory files after TASK-010, checked by the copy TASK-015 installs."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        texts = {name: read(os.path.join(MEMORY, name)) for name in NAMES}
+        tasks = texts["TASKS.md"]
+        for number in ("001", "002", "003"):
+            tasks, _ = take_section(tasks, number)
+            texts["CHANGELOG.md"] += "\n" + closed(number, PRs="none")
+            head, tail = texts["PLAN.md"].split("### WI-%s " % number)
+            texts["PLAN.md"] = head + "### WI-%s " % number + tail.replace("**Status:** pending", "**Status:** done", 1)
+        texts["TASKS.md"] = tasks.replace("**Completed Work Items:** none", "**Completed Work Items:** WI-001, WI-002, WI-003", 1)
+        for name, text in texts.items():
+            write(os.path.join(self.root, ".sdd", name), text)
+        self.script = os.path.join(self.root, "scripts", "validate_sdd.py")
+        os.mkdir(os.path.dirname(self.script))
+        shutil.copy(SCRIPT, self.script)
+
+    def check(self, expected, code):
+        result = run(self.script, "tracking", cwd=self.root)
+        self.assertEqual(result.stdout, expected + "\n", result.stderr)
+        self.assertEqual(result.returncode, code)
+
+    def test_copy_passes_then_enforces_closing(self):
+        self.check("[PASS] Work Item tracking: 3 closed, 3 open.", 0)
+        path = os.path.join(self.root, ".sdd", "TASKS.md")
+        rest, section = take_section(read(path), "004")
+        # Check every task box; the Work Item box, which comes first, stays open.
+        first, others = section.split("- [ ] **Done**", 1)
+        section = first + "- [ ] **Done**" + others.replace("- [ ] **Done**", "- [x] **Done**")
+        write(path, rest.replace("## WI-005 ", section + "## WI-005 ", 1))
+        self.check("[FAIL] Every task of WI-004 is checked: move it to .sdd/CHANGELOG.md", 1)
+
+        tasks, _ = take_section(read(path), "004")
+        write(path, tasks.replace("WI-001, WI-002, WI-003", "WI-001, WI-002, WI-003, WI-004", 1))
+        changelog = os.path.join(self.root, ".sdd", "CHANGELOG.md")
+        write(changelog, read(changelog) + "\n" + closed("004"))
+        plan = os.path.join(self.root, ".sdd", "PLAN.md")
+        head, tail = read(plan).split("### WI-004 ")
+        write(plan, head + "### WI-004 " + tail.replace("**Status:** pending", "**Status:** done", 1))
+        self.check("[PASS] Work Item tracking: 4 closed, 2 open.", 0)
+
+    def test_rendered_constitution_names_the_check(self):
+        project = Project(self)
+        result = project.run("render")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
+        self.assertIn("`scripts/validate_sdd.py tracking`", rendered)
 
 
 if __name__ == "__main__":

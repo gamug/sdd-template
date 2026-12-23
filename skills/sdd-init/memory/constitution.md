@@ -54,7 +54,9 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Project-specific decisions are collected and approved in `docs/PRODUCT.md` during discovery, normalized into root `config.yaml` with the source of every value recorded in the `Configuration Decisions` table of `docs/PRODUCT.md`, and rendered into `.sdd/constitution.md`. `.sdd/SPEC.md`, `.sdd/PLAN.md`, and `.sdd/TASKS.md` are then derived from `docs/PRODUCT.md`. `FR-001` is the initialization requirement; product requirements are numbered from `FR-002`.
 - `docs/PRODUCT.md` is the decision source; `config.yaml` is the authoritative normalized configuration. Any edit to `config.yaml` must update its `Configuration Decisions` row, be synchronized to the affected SDD artifacts and to `.sdd/constitution.md`.
 - Missing or ambiguous inputs must be presented as explicit, context-rich questions that identify the decision, explain its impact, and provide concrete options or an expected answer format. Agents must not guess or silently preserve example values.
-- Completed work moves to `.sdd/CHANGELOG.md`, and status references are updated in the same change.
+- The change that finishes a Work Item's last task also closes the Work Item: it moves the section from `.sdd/TASKS.md` to `.sdd/CHANGELOG.md`, adds the ID to the `Completed Work Items` line of `.sdd/TASKS.md`, sets its `Status` in `.sdd/PLAN.md` to `done`, and updates every other status reference.
+- A changelog entry records the parent requirement, tasks, acceptance criteria met, pull requests, completion date, and evidence, in the shape shown in `.sdd/CHANGELOG.md`.
+- A Work Item in both files, or finished but still in `.sdd/TASKS.md`, is a defect. CI enforces this with `scripts/validate_sdd.py tracking`. A closed Work Item is not reopened: further work gets a new Work Item.
 - Material ambiguity and scope changes are resolved in the SDD artifacts before implementation relies on them.
 - SDD acceptance criteria should use a consistent executable form such as GIVEN-WHEN-THEN where applicable.
 
