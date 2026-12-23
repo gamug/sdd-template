@@ -8,6 +8,13 @@ Task register for the hierarchy `FR-001 > WI > Task` defined in [`PLAN.md`](./PL
 
 Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x]` means done. This register is immutable, so progress is not tracked before TASK-010, which carries it into `.sdd/TASKS.md`; progress is tracked there from then on. The change that finishes a Work Item's last task also closes the Work Item: it moves the section to `.sdd/CHANGELOG.md` in the shape shown there, adds the ID to the `Completed Work Items` line, and sets the `Status` in `.sdd/PLAN.md` to `done`. A Work Item whose tasks are all checked therefore never stays in `.sdd/TASKS.md`. Work Items and tasks added there carry the same boxes and fields and follow the same rule. Every task added to `.sdd/TASKS.md` for `FR-002` onward also carries: `- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.`
 
+When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `FR-002` onward also carries the two lines below, filled in by the design. Without that section, leave both out. Tasks of a Work Item that had already started when the section was turned on do not carry them.
+
+```text
+- **Tier:** cheap, medium, or strong; one-line reason
+- **Trivial:** yes or no; one-line reason
+```
+
 ## WI-001 — Run the discovery skill and create PRODUCT.md
 
 - [ ] **Done** (checked only when every task below is checked)
@@ -70,7 +77,7 @@ Every Work Item and task carries a checkbox: `[ ]` is the template value and `[x
 - **Work Item:** WI-002
 - **Depends on:** TASK-006
 - **Acceptance criteria:** AC-FR001-02
-- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both.
+- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as "The agent tiers question" in `$SKILL_DIR/SKILL.md` describes: show the tiers, the flow, the risks, and that the design has not been tried yet, before asking for `agents.enabled`, and ask for the three models only after `true`.
 
 ### TASK-008 — Validate config.yaml
 

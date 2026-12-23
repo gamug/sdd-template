@@ -92,3 +92,4 @@ Create the automation needed to reproduce the environment setup from a clean che
 - Work Items and tasks must be completed in dependency order.
 - Every Work Item has a `**Status:**` line: `pending`, `in progress`, or `done`. It is `done` exactly when the Work Item is in `CHANGELOG.md`.
 - Material ambiguity is a question for the user, not an implementation guess.
+- When `.sdd/constitution.md` has an "Agent tiers" section, the Manager's split of a Work Item into tasks, and the `Tier` and `Trivial` choice of each task, are reviewed in the planning pull request before the first task starts. The user can overrule them.

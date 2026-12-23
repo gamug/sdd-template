@@ -12,6 +12,7 @@ from fixtures import PRODUCT_TEMPLATE, ROOT, TEMPLATES, Project, read
 SKILL_DIR = os.path.join(ROOT, "skills", "sdd-init")
 SKILL = os.path.join(SKILL_DIR, "SKILL.md")
 TASKS = os.path.join(SKILL_DIR, "memory", "TASKS.md")
+PLAN = os.path.join(SKILL_DIR, "memory", "PLAN.md")
 ADR_LOG = os.path.join(TEMPLATES, "adr-log-template.md")
 ADR_GUIDE = os.path.join(SKILL_DIR, "references", "04-architecture-decision-records.md")
 CHECKLIST = os.path.join(TEMPLATES, "dev-environment-checklist.md")
@@ -100,11 +101,11 @@ LONG_PROCESS_LINES = [
     (SKILL, "### Phase 5: Development Environment Setup",
      "2. Set up linters, formatters, environment variable configurations (`.env.example`), and CI/CD pipelines. Ask which processes can take more than one minute on real inputs and which library shows their progress, and record the answer in section 6: a library name, `own code` for no library, or `none` when the user confirms that there is no such process. A library that no ADR covers yet also gets an ADR in section 5, seeded as in Phase 4."),
     (SKILL, "### WI-002: create the configuration",
-     "3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both."),
+     "3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as \"The agent tiers question\" below describes."),
     (SKILL, "### WI-004 through WI-006: prepare and reproduce the environment",
      "WI-005 and WI-006 do not create a progress helper in advance: the first task that adds a long process creates it, as the constitution describes. That is normally a product task. When the environment setup or `scripts/init.sh` itself has a long process, such as a large download done by the project's own script, the WI-005 or WI-006 task that adds it creates the helper, and the same rules apply. WI-005 installs the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`."),
     (TASKS, "### TASK-007 — Ask the user for every remaining value",
-     "- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both."),
+     "- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as \"The agent tiers question\" in `$SKILL_DIR/SKILL.md` describes: show the tiers, the flow, the risks, and that the design has not been tried yet, before asking for `agents.enabled`, and ask for the three models only after `true`."),
     (TASKS, "### TASK-013 — Implement the selected environment setup",
      "- **Action:** Configure the approved devcontainer, Docker, host-only, or explicitly no-container environment. If this task adds a long process, it also creates the shared progress helper the constitution describes; otherwise it creates none. Install the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`."),
     (TASKS, "### TASK-015 — Create initialization automation",
@@ -134,7 +135,7 @@ This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not u
   - **Designer** (the tier the Manager gives the subtask): works on one design subtask, reports to the Manager, and changes nothing.
   - **Reader** (`cheap`): reads and reports, and changes nothing. Its report gives the facts, the gaps, and the files and ADRs it relied on. It also does the audit that Specification-driven development requires before a plan.
   - **Developer** (the `Tier` of the task): the only role that changes the task's files (code, tests, documentation, configuration, and the status updates that finishing the task requires). It leaves its changes unstaged. The same agent fixes the review findings, so it keeps its context.
-  - **Reviewer** (`cheap` in round 1, `medium` in every later round): changes nothing, except for mutation checks, which it restores. Round 1 reads the whole pull request; later rounds check the earlier fixes and what changed since. Round 2 is a new agent, because the tier changes, and it receives the round 1 report.
+  - **Reviewer** (`cheap` in round 1, `medium` in every later round): changes nothing, except for mutation checks, which it restores. Round 1 reads the whole pull request; later rounds check the earlier fixes and what changed since. Round 2 is a new agent, because the tier changes, and it receives the round 1 report. A trivial task is the exception to these tiers: it uses a `cheap` Reviewer in every round and may reuse it.
 - The design of a Work Item follows these steps:
   1. The Manager states the expected cost, as the number of agents per tier, before any other agent starts.
   2. The Reader reads the requirement, the acceptance criteria, the ADRs, and the existing code. The Manager reads this constitution and `.sdd/SPEC.md`, as every agent does, and otherwise works from the Reader's report. It sends the Reader back when a question stays open.
@@ -153,6 +154,44 @@ This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not u
 - The models in the table are development tools, not project dependencies. Changing one needs the user's decision, an updated `config.yaml` and `Configuration Decisions` row, and a new render of this constitution; it is not a constitution amendment. Turning this section on or off is an amendment.
 
 """
+
+AGENT_TIERS_QUESTION = """
+
+`agents.enabled` decides whether the project's Work Items are designed and reviewed by agents on three model tiers. First show the user all of the following, in the user's language:
+
+- **Status**: this is a design that has not been tried yet. No project has measured whether it saves money or improves the code.
+- **Tiers**:
+
+| Tier | Typical use | What it needs |
+| :--- | :--- | :--- |
+| `cheap` | Reader, option lists from known facts, Reviewer in round 1 and in every round of a trivial task | Little thinking: read, search, count, run checks |
+| `medium` | Developer by default, Reviewer from round 2 of a non-trivial task, routine design subtasks | Careful work from a clear design |
+| `strong` | The Manager, and any critical design subtask | Deep thinking: a decision others depend on, or one that is hard to undo |
+
+- **Flow for one Work Item**: a Reader reports the facts; a Manager splits the design, gives each subtask to a Designer on a tier it chooses, and decides; the user is asked whatever the documents do not state; the design and the tasks, each with a tier and a reason, go into a planning pull request that the user can overrule; a Developer and Reviewers do each task; the Manager checks the final review round. Trivial tasks skip the Manager.
+- **Risks**:
+  - A weak Reader can miss a file, and the Manager then decides from a wrong picture. It names its sources, and critical facts are checked twice.
+  - A weak first review can miss defects. Mutation checks and, except on trivial tasks, a stronger later round reduce this.
+  - A wrong split by the Manager reaches every task. That is why it runs on the strong tier and the final round compares the code with the design.
+  - More agents mean more runs per Work Item, so the cost can rise. Each pull request records the cost per agent.
+- **What it needs from the client**: it must start agents on a chosen model. If it does not let an agent start other agents, the main session starts them for the Manager and the rules stay the same. If it cannot choose a model per agent, recommend `false` instead and say why.
+
+Then ask for `agents.enabled`: `true` (recommended) adds the "Agent tiers" section to the constitution and approves the spending on these agents; `false` adds nothing, and one session does the work under the other rules. Never write `true` because it is recommended: the user must choose it.
+
+Only after `true`, ask for the model of each tier. The answer is one line per tier, such as `strong: <model>`, with the model names the client accepts; two tiers may share a model. Do not suggest a model you cannot confirm the client offers. When a model comes from a provider the coding agent does not already use, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both.
+
+Record every answer with source `user, YYYY-MM-DD`. After `false`, leave the three `agents.tiers` keys and their rows empty.
+
+"""
+
+TASK_LINES_BLOCK = """When `.sdd/constitution.md` has an "Agent tiers" section, every task added for `FR-002` onward also carries the two lines below, filled in by the design. Without that section, leave both out. Tasks of a Work Item that had already started when the section was turned on do not carry them.
+
+```text
+- **Tier:** cheap, medium, or strong; one-line reason
+- **Trivial:** yes or no; one-line reason
+```"""
+
+PLANNING_TIERS_BULLET = "- When `.sdd/constitution.md` has an \"Agent tiers\" section, the Manager's split of a Work Item into tasks, and the `Tier` and `Trivial` choice of each task, are reviewed in the planning pull request before the first task starts. The user can overrule them."
 
 
 def section(text, heading):
@@ -239,6 +278,17 @@ class ConductRulesTest(unittest.TestCase):
         for path, heading, line in LONG_PROCESS_LINES:
             with self.subTest(line=line[:60]):
                 self.assert_once(section(read(path), heading), line)
+
+    def test_agent_tiers_question(self):
+        self.assertEqual(section(read(SKILL), "#### The agent tiers question"), AGENT_TIERS_QUESTION)
+
+    def test_agent_tier_task_lines(self):
+        text = read(TASKS)
+        self.assert_once(text[:text.index("\n## WI-")] + "\n", TASK_LINES_BLOCK)
+        self.assertEqual(text.count(TASK_LINES_BLOCK), 1)
+
+    def test_planning_rule_for_agent_tiers(self):
+        self.assert_once(section(read(PLAN), "## Planning rules"), PLANNING_TIERS_BULLET)
 
     def test_old_wordings_are_gone(self):
         self.assertNotIn("or a review comment", self.rendered())

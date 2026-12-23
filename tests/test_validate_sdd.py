@@ -108,6 +108,11 @@ class TrackingTest(unittest.TestCase):
                 self.write(**kwargs)
                 self.assert_passes(1, 1)
 
+    def test_agent_tier_task_lines_pass(self):
+        lines = "- **Tier:** medium; one-line reason\n- **Trivial:** no; one-line reason\n\n"
+        self.write(tasks=tasks_file(work_item("002", task("002", done=True) + lines + task("003") + lines)))
+        self.assert_passes(1, 1)
+
     def test_default_root_is_current_directory(self):
         self.write()
         result = subprocess.run([sys.executable, SCRIPT, "tracking"], cwd=self.root, capture_output=True)
