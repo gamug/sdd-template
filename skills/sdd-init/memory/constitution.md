@@ -113,6 +113,12 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Commands must use the configured package manager and locked environment.
 - All canonical validation commands must run in isolated, deterministic CI before integration.
 
+## Testing and review quality
+
+- Write tests first, and watch each new test fail for the expected reason before writing the code it covers. The pull request names the tests seen failing.
+- In each review round, the reviewer runs mutation checks on the changed behavior: break the code on purpose, confirm that a test fails, then restore every file and confirm the working tree is clean. A mutant that survives becomes a test.
+- Run the full suite (`{{commands.test}}`) after the last change and before merge. Report any part that ran before a later edit, and never claim a result for a run that did not include the last change.
+
 ## Code and Git
 
 - Commit subjects use imperative Conventional Commits syntax with the full FR/WI/Task traceability suffix, enforced by {{quality.commit_hook}}: `type(scope): imperative summary [FR-002][WI-003][TASK-007]`.
@@ -128,7 +134,9 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Merge only when every required hook and CI check is green and the last review round reports no blockers and its fixes are included.
 - If a check fails, rerun it at most once before reading its log.
 - Pre-commit and pre-push hooks must run the configured fast quality checks, including secret scanning with `{{quality.secret_scanner}}`. CI must reject detected secrets.
-- Secrets must not be committed; example environment files contain placeholders only.
+- Secrets must not be committed; example environment files contain placeholders only.{{#if code_git.commit_trailer}}
+- End every commit message with this line: `{{code_git.commit_trailer}}`{{/if}}{{#if code_git.pr_trailer}}
+- End every pull request description with this line: `{{code_git.pr_trailer}}`{{/if}}
 - Leave the working tree on the pushed PR branch: {{agent.leave_on_pr_branch}}. Include the complete PR URL in the final handoff.
 
 {{#if domain_sections}} {{#each domain_sections}}

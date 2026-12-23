@@ -77,7 +77,14 @@ MAP = "map"
 
 SWITCH_VALUES = ("true", "false")
 # {key: (predicate, accepted_text)} for keys whose active value is restricted.
+# A trailer is a whole line, so a bare "no" or "none" is a mistake.
+TRAILER_RULE = (
+    lambda value: len(value.split()) >= 2 and "\n" not in value and "\r" not in value,
+    "one full line, or empty for none",
+)
 VALUE_RULES = {
+    "code_git.commit_trailer": TRAILER_RULE,
+    "code_git.pr_trailer": TRAILER_RULE,
     "review.min_rounds": (
         lambda value: re.fullmatch(r"[1-9][0-9]*", value) is not None and value != "1",
         "an integer of 2 or more",

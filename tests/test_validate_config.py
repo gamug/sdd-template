@@ -251,6 +251,8 @@ quality:  # PRODUCT.md: Governance & Workflow
 code_git:  # PRODUCT.md: Governance & Workflow
   direct_commits_to_integration_branch:  # value
   unrelated_work_on_inflight_pr:  # value
+  commit_trailer:  # value (optional) (accepted: one full line, or empty for none)
+  pr_trailer:  # value (optional) (accepted: one full line, or empty for none)
 review:  # PRODUCT.md: Governance & Workflow
   min_rounds:  # value (accepted: an integer of 2 or more)
 domain_sections: []  # list (optional) of {title, rules}; PRODUCT.md: Use Cases / Functional Requirements / ADRs
@@ -271,10 +273,11 @@ class ShippedTemplateTest(unittest.TestCase):
     def test_shipped_template_contract(self):
         _, required = validate_config.load_template(TEMPLATE)
         self.assertEqual(validate_config.render_skeleton(validate_config.build_tree(required)) + "\n", SHIPPED_SKELETON)
-        # Only domain_sections may be left out, and each of its items needs both fields.
+        # Only these may be left out, and each domain section needs both fields.
+        optional = ("code_git.commit_trailer", "code_git.pr_trailer", "domain_sections")
         self.assertEqual(
             validate_config.check_required({}, required),
-            [f"Missing key: {key}" for key in sorted(required) if key != "domain_sections"],
+            [f"Missing key: {key}" for key in sorted(required) if key not in optional],
         )
         self.assertEqual(
             [i for i in validate_config.check_required({"domain_sections": [{}]}, required) if "domain_sections" in i],
@@ -324,6 +327,82 @@ class ReviewRulesTest(unittest.TestCase):
         result = project.invoke("scaffold")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("  min_rounds:  # value (accepted: an integer of 2 or more)\n", read(project.config_path))
+
+
+class TrailerTest(unittest.TestCase):
+    COMMIT = "code_git.commit_trailer"
+    PR = "code_git.pr_trailer"
+    LINES = {
+        COMMIT: "- End every commit message with this line: `{}`",
+        PR: "- End every pull request description with this line: `{}`",
+    }
+
+    def project(self, commit="", pr=""):
+        project = Project(self)
+        project.set(self.COMMIT, commit)
+        project.set(self.PR, pr)
+        return project
+
+    def code_and_git(self, project):
+        result = project.run("render")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
+        return rendered.split("## Code and Git\n\n")[1].split("\n## ")[0].rstrip()
+
+    def test_unset_trailers_render_no_line_and_no_gap(self):
+        section = self.code_and_git(self.project())
+        self.assertNotIn("End every", section)
+        self.assertNotIn("\n\n", section)
+
+    def test_each_trailer_renders_its_own_line(self):
+        for key, other in ((self.COMMIT, self.PR), (self.PR, self.COMMIT)):
+            with self.subTest(key=key):
+                project = self.project()
+                project.set(key, "Made with care")
+                section = self.code_and_git(project)
+                self.assertIn("\n" + self.LINES[key].format("Made with care") + "\n- Leave the working tree", section)
+                self.assertNotIn(self.LINES[other].split("`")[0], section)
+
+    def test_trailer_needs_a_full_line(self):
+        for key in (self.COMMIT, self.PR):
+            for value in ("no", "none", "yes"):
+                with self.subTest(key=key, value=value):
+                    project = self.project()
+                    project.set(key, value)
+                    result = project.run("check")
+                    self.assertEqual(result.returncode, 1, result.stdout)
+                    self.assertIn(
+                        f"Invalid value for {key}: {value!r} (accepted: one full line, or empty for none)",
+                        result.stdout,
+                    )
+
+    def test_trailer_is_a_single_line(self):
+        _, required = validate_config.load_template(TEMPLATE)
+        for key in (self.COMMIT, self.PR):
+            for value in ("two words\nmore", "two words\rmore", "two words\r\nmore", "two words\n"):
+                with self.subTest(key=key, value=value):
+                    config = {"code_git": {key.split(".")[1]: value}}
+                    self.assertIn(
+                        f"Invalid value for {key}: {value!r} (accepted: one full line, or empty for none)",
+                        validate_config.check_required(config, required),
+                    )
+
+    def test_trailer_renders_unchanged(self):
+        value = "Co-Authored-By: Some Agent <noreply@example.com>"
+        section = self.code_and_git(self.project(commit=value, pr=value))
+        for line in self.LINES.values():
+            self.assertIn(line.format(value), section)
+
+    def test_empty_trailer_still_needs_its_row(self):
+        for key in (self.COMMIT, self.PR):
+            with self.subTest(key=key):
+                project = self.project()
+                project.write()
+                rows = [line for line in read(project.product_path).split("\n") if f"`{key}`" not in line]
+                write(project.product_path, "\n".join(rows))
+                result = project.invoke("check")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(f"No Configuration Decisions row for: {key}", result.stdout)
 
 
 class ConditionalKeysTest(unittest.TestCase):

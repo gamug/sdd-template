@@ -147,7 +147,7 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 ## 8. Governance & Workflow
 
 - **Version control**: integration branch `main`; no direct commits to it. Unrelated work on an in-flight pull request goes to a new branch after asking the user. Every pull request gets at least 2 review rounds before merge.
-- **Commits**: Conventional Commits, enforced by `commitizen`; hooks and CI scan for secrets with `gitleaks`.
+- **Commits**: Conventional Commits with the `[FR][WI][TASK]` suffix, enforced by `commitizen`; hooks and CI scan for secrets with `gitleaks`. No trailer line ends commit messages or pull request descriptions.
 - **CI**: `.github/workflows/validators.yml` (inherited from the template) also runs `ruff check`, `ruff format --check`, `mypy`, and `pytest -q`, in that order.
 - **Tool configuration**: `pyproject.toml` is the single configuration for `ruff`, `mypy`, and `pytest`; tests mirror `src/` under `tests/` and stay hermetic.
 - **Coding agent**: Claude Code, instruction file `CLAUDE.md` (created with `/init`, tracked in Git), which must reference `.sdd/constitution.md` and `.sdd/SPEC.md`.
@@ -162,4 +162,4 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 - **Approved by**: Product Owner (example)
 - **First approved on**: 2026-01-15
 - **Approved on**: 2026-01-15
-- **Approved content**: `sha256:fe639254b9f474fada17bf78082aecdbbcc4d178170f1d562641d37a78de2526`
+- **Approved content**: `sha256:fbff5234c8229cda3636ccb9ebb50466d611890ae4fcf9ffbeec88c16eb1a6e2`

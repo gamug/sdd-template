@@ -33,7 +33,11 @@ FRAGMENTS = (
 USER_SOURCE = "user, 2026-01-15"
 PLAIN_SCALAR = re.compile(r"^[\w./-]+$")
 # Keys whose value rule rejects the generic sample.
-SAMPLE_VALUES = {"review.min_rounds": "2"}
+SAMPLE_VALUES = {
+    "review.min_rounds": "2",
+    "code_git.commit_trailer": "x commit-trailer",
+    "code_git.pr_trailer": "x pr-trailer",
+}
 
 
 def read(path):
