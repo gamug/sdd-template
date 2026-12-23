@@ -84,6 +84,13 @@ TRAILER_RULE = (
 )
 # Near misses of the two special values, and answers that name no library.
 NOT_A_LIBRARY = ("none", "own code", "no", "yes", "true", "false", "n/a")
+# Answers that name no model.
+NOT_A_MODEL = ("none", "no", "yes", "true", "false", "n/a", "cheap", "medium", "strong")
+MODEL_RULE = (
+    lambda value: value == value.strip() and value.isprintable() and "`" not in value and "|" not in value
+    and value.lower() not in NOT_A_MODEL,
+    "a model name without backticks or |",
+)
 VALUE_RULES = {
     "code_git.commit_trailer": TRAILER_RULE,
     "code_git.pr_trailer": TRAILER_RULE,
@@ -98,6 +105,9 @@ VALUE_RULES = {
             and value.lower() not in NOT_A_LIBRARY),
         "a library name without backticks, own code, or none",
     ),
+    "agents.tiers.cheap": MODEL_RULE,
+    "agents.tiers.medium": MODEL_RULE,
+    "agents.tiers.strong": MODEL_RULE,
 }
 
 # Where the discovery workflow records each top-level decision.
