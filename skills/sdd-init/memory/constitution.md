@@ -174,6 +174,32 @@ This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not u
 - Where the project has persistence, domain logic accesses it through repositories or gateways; direct SQL or storage calls do not belong in business or presentation layers.
 - Failures must be logged with structured context, error codes, and tracing identifiers where available. Silent exception handling and empty catch blocks are prohibited.
 
+{{#if ui.has_interface}}
+## Interface design
+
+This section applies to Work Items from `FR-002` onward. A Work Item that had already started when this section was turned on finishes without it. A screen that existed before then needs a screen view only when a later Work Item changes it.
+
+- The interface has these kinds: {{#each ui.kinds}}
+  - {{this}} {{/each}}
+- Interface code is the code that decides what a person sees or does on a screen: layout, wording, styles, navigation, and input. The services and calculations behind a screen are not interface code, and neither are the files in `docs/design/`. When it is unclear, treat the code as interface code.
+- The design is in `docs/design/`. Its HTML files, called pages, are static, open in a browser without a build step or a network connection, and hold invented data only:
+  - `index.html` lists every screen and the main flows, step by step, as links;
+  - `screens/` holds one page per screen, called a screen view, with four states: empty, loading, error, and filled. A state the screen cannot have is still named, with the reason;
+  - `design-choices.html` shows the colours, type, spacing, and components, and `design.css` defines them for every page;
+  - `ux-stories.md` holds the user stories that have an interface, each with its requirement and acceptance-criteria IDs;
+  - `decisions.md` holds the user's answers with their dates, and the approval of each page.
+- In `.sdd/SPEC.md`, every product requirement has the line `**Interface:** yes` when a person sees or uses it through the interface, and `**Interface:** no` otherwise.
+- In `.sdd/PLAN.md`, every Work Item from `FR-002` onward has a line `**Interface work:**` with one of these values: `design` when it makes new pages, in which case it writes no interface code; `code` when it writes interface code; `none` when it does neither. A `code` Work Item names in `Depends on` every `design` Work Item that makes its screen views. A new screen always needs a `design` Work Item.
+- The user decides what a page shows; no agent does, whatever its role. The agent asks one design decision at a time, never in a batch, shows a text sketch or a draft page when that helps, and records each answer with its date in `decisions.md`, which is where a design answer binds. It may recommend an option, but it never fills a gap with a plausible default. The choices an agent may make alone under Coding-agent conduct do not include what a page shows, except the invented data and what a recorded answer already settles. An answer that changes required behavior also updates `.sdd/SPEC.md`.
+- Every screen view names the user stories, requirements, and acceptance criteria it covers, by ID, in its `<meta name="sdd-covers">` element, and every ID exists. Every requirement with `**Interface:** yes` is covered by at least one screen view once its `design` Work Item is done.
+- No task of a `code` Work Item starts until every `design` Work Item it depends on is done. A task that writes interface code also waits while `design-choices.html` or a screen view it implements is not `approved` in `decisions.md`.
+- Approval is an explicit answer from the user after seeing the page (see Specification-driven development for what counts as an answer). One answer may approve several pages when it names them or says it covers all of them. Record it in the row of each page: `approved`, the name or role the user gave, and the date. The approver is never an agent.
+- A change to what a person sees or does in an approved page, directly or through `design.css`, is a new decision that the user approves again. The pull request that makes the change either records the new approval of every page it affects or sets their rows back to `pending`. A `code` task may make such a change to an existing page when the user approves it before the pull request merges.
+- Interface code follows the approved pages. When the code cannot do what a page shows, or a page does not show something the code needs, the agent stops and asks; it never changes a page to suit the code without the user's approval. The review of interface code compares it with its screen views and `design-choices.html`: a difference the user has not approved is a blocker.
+- An approved page is not an approved architecture change: a library or an outside service that a page needs still follows Architecture decisions.
+- Turning this section on or off is a constitution amendment. Changing the list of kinds is not: it needs the user's decision, an updated `config.yaml` and `Configuration Decisions` row, and a new render of this constitution.
+
+{{/if}}
 ## Executable commands
 
 ```text

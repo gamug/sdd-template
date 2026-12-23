@@ -243,6 +243,9 @@ agents:
     strong:  # value (only when agents.enabled is on) (accepted: a model name without backticks or |)
 long_running:  # PRODUCT.md: Dev Environment Setup
   progress_library:  # value (accepted: a library name without backticks, own code, or none)
+ui:  # PRODUCT.md: Executive Summary & Vision
+  has_interface:  # true or false
+  kinds: []  # list (only when ui.has_interface is on) (accepted: interface kinds such as web pages, each once, without commas or backticks)
 commands:  # PRODUCT.md: Dev Environment Setup
   dependency_install:  # value
   test:  # value
@@ -277,7 +280,8 @@ class ShippedTemplateTest(unittest.TestCase):
     def test_shipped_template_switches(self):
         _, required = validate_config.load_template(TEMPLATE)
         self.assertEqual(
-            [key for key, spec in required.items() if validate_config.is_switch(spec)], ["agents.enabled"]
+            [key for key, spec in required.items() if validate_config.is_switch(spec)],
+            ["agents.enabled", "ui.has_interface"],
         )
 
     def test_shipped_template_contract(self):
@@ -285,14 +289,15 @@ class ShippedTemplateTest(unittest.TestCase):
         self.assertEqual(validate_config.render_skeleton(validate_config.build_tree(required)) + "\n", SHIPPED_SKELETON)
         # Only these may be left out, and each domain section needs both fields.
         optional = ("code_git.commit_trailer", "code_git.pr_trailer", "domain_sections")
-        # The models are asked only when the switch is on.
-        tiers = ("agents.tiers.cheap", "agents.tiers.medium", "agents.tiers.strong")
+        # The models and the interface kinds are asked only when their switch is on.
+        conditional = ("agents.tiers.cheap", "agents.tiers.medium", "agents.tiers.strong", "ui.kinds")
+        switches = ("agents.enabled", "ui.has_interface")
         self.assertEqual(
             validate_config.check_required({}, required),
             [
-                f"Missing key: {key}" + (" (accepted: true, false)" if key == "agents.enabled" else "")
+                f"Missing key: {key}" + (" (accepted: true, false)" if key in switches else "")
                 for key in sorted(required)
-                if key not in optional + tiers
+                if key not in optional + conditional
             ],
         )
         self.assertEqual(
@@ -489,6 +494,102 @@ class LongRunningTest(unittest.TestCase):
         self.assertEqual(
             [line.split("] ", 1)[1] for line in result.stdout.splitlines() if line.startswith("[FAIL]")],
             [f"Missing key: {self.KEY}", f"No Configuration Decisions row for: {self.KEY}"],
+        )
+
+
+class InterfaceTest(unittest.TestCase):
+    SWITCH = "ui.has_interface"
+    KINDS = "ui.kinds"
+    ACCEPTED = "interface kinds such as web pages, each once, without commas or backticks"
+    PRODUCT_SOURCE = "PRODUCT.md § Executive Summary & Vision"
+
+    def issues(self, enabled, kinds):
+        _, required = validate_config.load_template(TEMPLATE)
+        config = {"ui": {"has_interface": enabled, "kinds": kinds}}
+        return [issue for issue in validate_config.check_required(config, required) if "ui." in issue]
+
+    def failures(self, result):
+        self.assertEqual(result.returncode, 1, result.stdout)
+        return [line.split("] ", 1)[1] for line in result.stdout.splitlines() if line.startswith("[FAIL]")]
+
+    def test_interface_needs_kinds_and_their_row(self):
+        project = Project(self)
+        del project.values[self.KINDS]
+        self.assertEqual(
+            self.failures(project.run("check")),
+            [f"Missing key: {self.KINDS}", f"No Configuration Decisions row for: {self.KINDS}"],
+        )
+        project = Project(self)
+        project.set(self.KINDS, [])
+        self.assertEqual(self.failures(project.run("check")), [f"Empty value: {self.KINDS}"])
+        project = Project(self)
+        project.write()
+        rows = read(project.product_path).split("\n")
+        write(project.product_path, "\n".join(r for r in rows if not r.startswith(f"| `{self.KINDS}` |")))
+        self.assertEqual(
+            self.failures(project.invoke("check")), [f"No Configuration Decisions row for: {self.KINDS}"]
+        )
+
+    def test_no_interface_needs_no_kinds(self):
+        project = Project(self)
+        project.set(self.SWITCH, "false")
+        del project.values[self.KINDS]
+        for mode in ("check", "render"):
+            result = project.run(mode)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_switch_is_exactly_true_or_false(self):
+        for value in ("yes", "no", "True", ""):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.issues(value, []),
+                    [f"Invalid value for {self.SWITCH}: {value!r} (accepted: true, false)"],
+                )
+
+    def test_kinds_are_a_list(self):
+        self.assertEqual(self.issues("true", "web pages"), [f"Expected a list: {self.KINDS}"])
+
+    def test_rejected_kinds(self):
+        rejected = (
+            ["none"], ["yes"], ["web pages, dashboard"], ["`web pages`"], [" web pages"], ["web pages "],
+            ["web pages", "web pages"], ["web pages", "Web Pages"],
+        )
+        for value in rejected:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.issues("true", value),
+                    [f"Invalid value for {self.KINDS}: {value!r} (accepted: {self.ACCEPTED})"],
+                )
+
+    def test_accepted_kinds(self):
+        for value in (["web pages"], ["web pages", "dashboard"], ["kiosk screen"]):
+            with self.subTest(value=value):
+                self.assertEqual(self.issues("true", value), [])
+
+    def test_product_line_is_evidence_for_the_kinds(self):
+        project = Project(self)
+        project.set(self.KINDS, ["web pages"], self.PRODUCT_SOURCE)
+        result = project.run("check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        project.set(self.KINDS, ["mobile app"], self.PRODUCT_SOURCE)
+        self.assertEqual(
+            self.failures(project.run("check")),
+            [
+                f"Value of {self.KINDS} ('mobile app') does not appear in the cited section "
+                f"{self.PRODUCT_SOURCE!r}; if the user decided it, use 'user, YYYY-MM-DD'"
+            ],
+        )
+
+    def test_existing_fork_fails_with_two_messages(self):
+        project = Project(self)
+        del project.values[self.SWITCH]
+        del project.values[self.KINDS]
+        self.assertEqual(
+            self.failures(project.run("check")),
+            [
+                f"Missing key: {self.SWITCH} (accepted: true, false)",
+                f"No Configuration Decisions row for: {self.SWITCH}",
+            ],
         )
 
 

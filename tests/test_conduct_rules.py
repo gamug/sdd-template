@@ -101,11 +101,11 @@ LONG_PROCESS_LINES = [
     (SKILL, "### Phase 5: Development Environment Setup",
      "2. Set up linters, formatters, environment variable configurations (`.env.example`), and CI/CD pipelines. Ask which processes can take more than one minute on real inputs and which library shows their progress, and record the answer in section 6: a library name, `own code` for no library, or `none` when the user confirms that there is no such process. A library that no ADR covers yet also gets an ADR in section 5, seeded as in Phase 4."),
     (SKILL, "### WI-002: create the configuration",
-     "3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as \"The agent tiers question\" below describes."),
+     "3. Ask the user for every other value, including the coding-agent instruction file (for example `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`). Values PRODUCT.md only implies are proposed and confirmed, never written silently. Record answers with source `user, YYYY-MM-DD`. Ask for the line that ends every commit message and the line that ends every pull request description (each one line without backticks, both empty for none), and quote values containing `: ` or ` #` in `config.yaml`. If section 6 does not state `long_running.progress_library`, ask for it with the same three choices; never write `none` because the document is silent. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as \"The agent tiers question\" below describes. Set the `ui` keys as \"The interface keys\" below describes."),
     (SKILL, "### WI-004 through WI-006: prepare and reproduce the environment",
      "WI-005 and WI-006 do not create a progress helper in advance: the first task that adds a long process creates it, as the constitution describes. That is normally a product task. When the environment setup or `scripts/init.sh` itself has a long process, such as a large download done by the project's own script, the WI-005 or WI-006 task that adds it creates the helper, and the same rules apply. WI-005 installs the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`."),
     (TASKS, "### TASK-007 — Ask the user for every remaining value",
-     "- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as \"The agent tiers question\" in `$SKILL_DIR/SKILL.md` describes: show the tiers, the flow, the risks, and that the design has not been tried yet, before asking for `agents.enabled`, and ask for the three models only after `true`."),
+     "- **Action:** During initialization, this task is the only place configuration questions are asked. For every value `docs/PRODUCT.md` does not state, ask a context-rich question. A value the document only implies is proposed to the user and confirmed, never written silently. Record each answer in the table with source `user, YYYY-MM-DD`. Propose `.github/workflows/validators.yml` as `quality.ci_file`: the project's quality gates replace the template's maintenance steps in that workflow, so it stays the single CI file. Propose `python scripts/validate_sdd.py tracking` as one of the gates in `quality.ci_gate_order`; TASK-015 installs it. If `docs/PRODUCT.md` does not state `long_running.progress_library`, ask which processes can take more than one minute and which library shows their progress. The answer is a library name, `own code` for no library, or `none` only when the user confirms that there is no such process. When the answer is a library that no `Accepted` ADR covers, add a `Proposed` ADR to `adr.md` and name both in the question, so one decision answers both. Ask about agent tiers as \"The agent tiers question\" in `$SKILL_DIR/SKILL.md` describes: show the tiers, the flow, the risks, and that the design has not been tried yet, before asking for `agents.enabled`, and ask for the three models only after `true`. Set the `ui` keys as \"The interface keys\" in `$SKILL_DIR/SKILL.md` describes."),
     (TASKS, "### TASK-013 — Implement the selected environment setup",
      "- **Action:** Configure the approved devcontainer, Docker, host-only, or explicitly no-container environment. If this task adds a long process, it also creates the shared progress helper the constitution describes; otherwise it creates none. Install the library named in `long_running.progress_library` with the other approved dependencies, once an `Accepted` ADR covers it, unless the value is `none` or `own code`."),
     (TASKS, "### TASK-015 — Create initialization automation",
@@ -253,6 +253,124 @@ TASK_LINES_BLOCK = """When `.sdd/constitution.md` has an "Agent tiers" section, 
 PLANNING_TIERS_BULLET = "- When `.sdd/constitution.md` has an \"Agent tiers\" section, the Manager's split of a Work Item into tasks, and the `Tier` and `Trivial` choice of each task, are reviewed in the planning pull request before the first task starts. The user can overrule them."
 
 
+DESIGN_HEADING = "## Interface design"
+DESIGN_SECTION = """
+
+This section applies to Work Items from `FR-002` onward. A Work Item that had already started when this section was turned on finishes without it. A screen that existed before then needs a screen view only when a later Work Item changes it.
+
+- The interface has these kinds:\x20
+  - x-ui-kinds\x20
+- Interface code is the code that decides what a person sees or does on a screen: layout, wording, styles, navigation, and input. The services and calculations behind a screen are not interface code, and neither are the files in `docs/design/`. When it is unclear, treat the code as interface code.
+- The design is in `docs/design/`. Its HTML files, called pages, are static, open in a browser without a build step or a network connection, and hold invented data only:
+  - `index.html` lists every screen and the main flows, step by step, as links;
+  - `screens/` holds one page per screen, called a screen view, with four states: empty, loading, error, and filled. A state the screen cannot have is still named, with the reason;
+  - `design-choices.html` shows the colours, type, spacing, and components, and `design.css` defines them for every page;
+  - `ux-stories.md` holds the user stories that have an interface, each with its requirement and acceptance-criteria IDs;
+  - `decisions.md` holds the user's answers with their dates, and the approval of each page.
+- In `.sdd/SPEC.md`, every product requirement has the line `**Interface:** yes` when a person sees or uses it through the interface, and `**Interface:** no` otherwise.
+- In `.sdd/PLAN.md`, every Work Item from `FR-002` onward has a line `**Interface work:**` with one of these values: `design` when it makes new pages, in which case it writes no interface code; `code` when it writes interface code; `none` when it does neither. A `code` Work Item names in `Depends on` every `design` Work Item that makes its screen views. A new screen always needs a `design` Work Item.
+- The user decides what a page shows; no agent does, whatever its role. The agent asks one design decision at a time, never in a batch, shows a text sketch or a draft page when that helps, and records each answer with its date in `decisions.md`, which is where a design answer binds. It may recommend an option, but it never fills a gap with a plausible default. The choices an agent may make alone under Coding-agent conduct do not include what a page shows, except the invented data and what a recorded answer already settles. An answer that changes required behavior also updates `.sdd/SPEC.md`.
+- Every screen view names the user stories, requirements, and acceptance criteria it covers, by ID, in its `<meta name="sdd-covers">` element, and every ID exists. Every requirement with `**Interface:** yes` is covered by at least one screen view once its `design` Work Item is done.
+- No task of a `code` Work Item starts until every `design` Work Item it depends on is done. A task that writes interface code also waits while `design-choices.html` or a screen view it implements is not `approved` in `decisions.md`.
+- Approval is an explicit answer from the user after seeing the page (see Specification-driven development for what counts as an answer). One answer may approve several pages when it names them or says it covers all of them. Record it in the row of each page: `approved`, the name or role the user gave, and the date. The approver is never an agent.
+- A change to what a person sees or does in an approved page, directly or through `design.css`, is a new decision that the user approves again. The pull request that makes the change either records the new approval of every page it affects or sets their rows back to `pending`. A `code` task may make such a change to an existing page when the user approves it before the pull request merges.
+- Interface code follows the approved pages. When the code cannot do what a page shows, or a page does not show something the code needs, the agent stops and asks; it never changes a page to suit the code without the user's approval. The review of interface code compares it with its screen views and `design-choices.html`: a difference the user has not approved is a blocker.
+- An approved page is not an approved architecture change: a library or an outside service that a page needs still follows Architecture decisions.
+- Turning this section on or off is a constitution amendment. Changing the list of kinds is not: it needs the user's decision, an updated `config.yaml` and `Configuration Decisions` row, and a new render of this constitution.
+
+"""
+
+INTERFACE_KEYS = """
+
+`ui.has_interface` turns on the "Interface design" section of the constitution, and `ui.kinds` lists the kinds of interface.
+
+- When `docs/PRODUCT.md` has a `User interface` line, propose `false` for `none` and `true` for anything else, and ask the user to confirm it. Record it with source `user, YYYY-MM-DD` and the date of this confirmation, because the document does not hold the word `true` or `false`. Copy the kinds from the line to `ui.kinds`, with source `PRODUCT.md § Executive Summary & Vision`.
+- When it has no such line, it was approved before the question existed. Do not edit it: that would need a new approval. Ask the interface question of Phase 1 now and record the answer in the `ui` keys only, with source `user, YYYY-MM-DD`. When there is an interface, also propose which product requirements a person sees or uses through it and ask the user to confirm the list. Report the list in the handoff; TASK-010 writes it to `.sdd/SPEC.md`.
+- After `false`, leave `ui.kinds` and its row empty.
+
+"""
+
+DESIGN_WORK_ITEM_HEADING = "## Interface design Work Item"
+
+DESIGN_TASKS = """## Interface design Work Item
+
+Used only when `.sdd/constitution.md` has an "Interface design" section. TASK-010 replaces this section in `.sdd/TASKS.md` with the Work Item below. The IDs are examples: use the next free ones, the Work Item ID and parent from `.sdd/PLAN.md`, and all of its acceptance criteria in every task.
+
+```text
+## WI-007 — Design the interface with the user
+
+- [ ] **Done** (checked only when every task below is checked)
+
+### TASK-017 — Collect the UX stories
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-016
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Set up `docs/design/` and write `ux-stories.md` as step 1 of `$SKILL_DIR/references/07-ux-ui-design.md` describes, never copying over an existing file.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+
+### TASK-018 — Hold the design session
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-017
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Ask the user about every item in step 2 of the guide, one decision at a time, and record each answer in `docs/design/decisions.md`. Draft pages made during the session may be part of this pull request, with `pending` rows.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+
+### TASK-019 — Build the pages
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-018
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Build every new or changed page as step 3 of the guide describes, each with a `pending` row in `docs/design/decisions.md`. Ask the user about anything the answers do not settle.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+
+### TASK-020 — Get the user's approval
+
+- [ ] **Done**
+- **Work Item:** WI-007
+- **Depends on:** TASK-019
+- **Acceptance criteria:** AC-FR002-01, AC-FR004-01
+- **Action:** Present the pages, change what the user rejects, and record the approval of every page as step 4 of the guide describes. This task is not done while any row in `docs/design/decisions.md` is `pending`.
+- **Done when:** its pull request is merged after the review rounds the constitution requires, the last one with no blockers.
+```
+"""
+
+DESIGN_PLAN = """## Interface design Work Item
+
+Used only when `.sdd/constitution.md` has an "Interface design" section. WI-003 replaces this section in `.sdd/PLAN.md` with the Work Item below, before any other Work Item from `FR-002` onward. It covers every product requirement with `**Interface:** yes`. A Work Item has one parent, so `Parent` is the lowest-numbered of them and `Also covers` lists the others, or `none`. `Acceptance criteria` lists the criteria of all of them that a screen shows. The IDs are examples: use the next free Work Item ID.
+
+```text
+### WI-007 — Design the interface with the user
+
+**Parent:** FR-002\x20\x20
+**Also covers:** FR-004\x20\x20
+**Depends on:** WI-006\x20\x20
+**Acceptance criteria:** AC-FR002-01, AC-FR004-01\x20\x20
+**Interface work:** design\x20\x20
+**Status:** pending
+
+Design the screens with the user in `docs/design/`: collect the UX stories, hold the design session, build the pages, and get the user's approval. This Work Item writes no interface code. Its acceptance criteria are the ones the screens show; the Work Items that write the code meet them.
+
+**Exit criteria:** Every requirement it covers has a screen view, and the user has approved every page in `docs/design/decisions.md`.
+```
+
+"""
+
+# Whole lines, each once in its own section.
+DESIGN_LINES = [
+    (TASKS, "### TASK-010 — Synchronize all SDD objects",
+     "- **Action:** Create or update `.sdd/SPEC.md`, `.sdd/PLAN.md`, `.sdd/TASKS.md`, and `.sdd/CHANGELOG.md` to match the approved `docs/PRODUCT.md` and preserve traceability. Keep `FR-001` and its Work Items as the initialization requirement and add the product requirements from `docs/PRODUCT.md`, which are numbered from `FR-002`. Carry this task register into `.sdd/TASKS.md` without WI-001, WI-002, and WI-003: this task completes the last of them, so record all three in `.sdd/CHANGELOG.md` with `PRs: none`, list them in the `Completed Work Items` line, and set their `Status` to `done` in `.sdd/PLAN.md`. WI-004 to WI-006 stay open. When `.sdd/constitution.md` has an \"Interface design\" section, write `**Interface:** yes` under the heading of every product requirement in `.sdd/SPEC.md` that a story's `Interface` line in `docs/PRODUCT.md` names, or that the user confirmed in TASK-007 when the document has no such lines, and `**Interface:** no` under every other one; then add the design Work Item to `.sdd/PLAN.md` and `.sdd/TASKS.md`, replacing the \"Interface design Work Item\" section of each template with the filled shape. Without that constitution section, leave out the lines and both template sections. Progress is tracked there from now on. Finish with `validate_config.py render --verify` and `python \"$SKILL_DIR/scripts/validate_sdd.py\" tracking`; both must pass."),
+    (SKILL, "### WI-003: render the constitution and create the SDD objects",
+     "When the rendered constitution has an \"Interface design\" section, TASK-010 also marks each product requirement with an `**Interface:**` line and adds the design Work Item, which every Work Item that writes interface code depends on. [`references/07-ux-ui-design.md`](references/07-ux-ui-design.md) explains how that Work Item is done."),
+    (PLAN, "## Planning rules",
+     "- When `.sdd/constitution.md` has an \"Interface design\" section, the design Work Item is planned before any Work Item that writes interface code, and each of those Work Items depends on it. A screen added after it is done gets a new design Work Item of the same shape."),
+]
+
+
 def section(text, heading):
     """The text under `heading`, up to the next heading of the same or a higher level."""
     level = len(heading) - len(heading.lstrip("#"))
@@ -267,9 +385,10 @@ def section(text, heading):
 
 
 class ConductRulesTest(unittest.TestCase):
-    def rendered(self, agents="true"):
+    def rendered(self, agents="true", interface="true"):
         project = Project(self)
         project.set("agents.enabled", agents)
+        project.set("ui.has_interface", interface)
         result = project.run("render")
         self.assertEqual(result.returncode, 0, result.stderr)
         return read(os.path.join(project.dir, ".sdd", "constitution.md"))
@@ -299,6 +418,49 @@ class ConductRulesTest(unittest.TestCase):
         headings = [line for line in self.rendered().split("\n") if line.startswith("## ")]
         at = headings.index(TIERS_HEADING)
         self.assertEqual(headings[at - 1:at + 2], [CONDUCT, TIERS_HEADING, DATA])
+
+    def test_interface_design_section(self):
+        self.assertEqual(section(self.rendered(), DESIGN_HEADING), DESIGN_SECTION)
+
+    def test_no_interface_renders_nothing_and_moves_nothing(self):
+        enabled = self.rendered()
+        disabled = self.rendered(interface="false")
+        block = DESIGN_HEADING + section(enabled, DESIGN_HEADING)
+        self.assertEqual(enabled.count(block), 1)
+        self.assertEqual(disabled, enabled.replace(block, ""))
+        for text in ("Interface design", "docs/design", "**Interface"):
+            self.assertNotIn(text, disabled)
+
+    def test_interface_design_position(self):
+        headings = [line for line in self.rendered().split("\n") if line.startswith("## ")]
+        at = headings.index(DESIGN_HEADING)
+        self.assertEqual(headings[at - 1:at + 2], [DATA, DESIGN_HEADING, "## Executable commands"])
+
+    def test_both_switches_render_in_every_combination(self):
+        for agents in ("true", "false"):
+            for interface in ("true", "false"):
+                with self.subTest(agents=agents, interface=interface):
+                    text = self.rendered(agents, interface)
+                    self.assertEqual("\n" + TIERS_HEADING + "\n" in text, agents == "true")
+                    self.assertEqual("\n" + DESIGN_HEADING + "\n" in text, interface == "true")
+
+    def test_interface_keys(self):
+        self.assertEqual(section(read(SKILL), "#### The interface keys"), INTERFACE_KEYS)
+
+    def test_interface_design_work_item_in_the_memory_files(self):
+        # section() would stop at the Work Item heading inside the fence.
+        heading = "\n" + DESIGN_WORK_ITEM_HEADING + "\n"
+        tasks = read(TASKS)
+        self.assertEqual(tasks.count(heading), 1)
+        self.assertEqual(tasks[tasks.index(heading) + 1:], DESIGN_TASKS)
+        plan = read(PLAN)
+        self.assertEqual(plan.count(heading), 1)
+        self.assertEqual(plan[plan.index(heading) + 1:plan.index("## Planning rules\n")], DESIGN_PLAN)
+
+    def test_interface_design_lines(self):
+        for path, heading, line in DESIGN_LINES:
+            with self.subTest(line=line[:60]):
+                self.assert_once(section(read(path), heading), line)
 
     def test_project_approval_list_follows_the_must_ask_list(self):
         conduct = section(self.rendered(), CONDUCT)

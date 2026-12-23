@@ -86,6 +86,25 @@ Create the automation needed to reproduce the environment setup from a clean che
 
 **Exit criteria:** Re-running the initialization automation produces the documented environment or reports actionable errors, the procedure is documented for contributors, the pre-commit hook and CI run the project's quality gates, and CI runs `validate_sdd.py tracking`.
 
+## Interface design Work Item
+
+Used only when `.sdd/constitution.md` has an "Interface design" section. WI-003 replaces this section in `.sdd/PLAN.md` with the Work Item below, before any other Work Item from `FR-002` onward. It covers every product requirement with `**Interface:** yes`. A Work Item has one parent, so `Parent` is the lowest-numbered of them and `Also covers` lists the others, or `none`. `Acceptance criteria` lists the criteria of all of them that a screen shows. The IDs are examples: use the next free Work Item ID.
+
+```text
+### WI-007 — Design the interface with the user
+
+**Parent:** FR-002  
+**Also covers:** FR-004  
+**Depends on:** WI-006  
+**Acceptance criteria:** AC-FR002-01, AC-FR004-01  
+**Interface work:** design  
+**Status:** pending
+
+Design the screens with the user in `docs/design/`: collect the UX stories, hold the design session, build the pages, and get the user's approval. This Work Item writes no interface code. Its acceptance criteria are the ones the screens show; the Work Items that write the code meet them.
+
+**Exit criteria:** Every requirement it covers has a screen view, and the user has approved every page in `docs/design/decisions.md`.
+```
+
 ## Planning rules
 
 - `TASKS.md` must contain the tasks for these Work Items, with one explicit parent WI per task.
@@ -93,3 +112,4 @@ Create the automation needed to reproduce the environment setup from a clean che
 - Every Work Item has a `**Status:**` line: `pending`, `in progress`, or `done`. It is `done` exactly when the Work Item is in `CHANGELOG.md`.
 - Material ambiguity is a question for the user, not an implementation guess.
 - When `.sdd/constitution.md` has an "Agent tiers" section, the Manager's split of a Work Item into tasks, and the `Tier` and `Trivial` choice of each task, are reviewed in the planning pull request before the first task starts. The user can overrule them.
+- When `.sdd/constitution.md` has an "Interface design" section, the design Work Item is planned before any Work Item that writes interface code, and each of those Work Items depends on it. A screen added after it is done gets a new design Work Item of the same shape.
