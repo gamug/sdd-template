@@ -135,7 +135,7 @@ INTERFACE_LINES = [
     (FRAGMENT, "### User Story `US-001`: [Story Title]", STORY_INTERFACE_LINE),
 ]
 
-INTERFACE_CHECK = "- Interface: when section 1 has a `User interface` line that names a kind, every user story traces to a defined FR and has one valid `Interface` line, and at least one story names a requirement there. A document without the line still passes, because it may have been approved before the question existed; `--draft` warns about it."
+INTERFACE_CHECK = "- Interface: when section 1 has a `User interface` line that names a kind, every user story traces to a defined FR and has one valid `Interface` line, each requirement named on that line is also in the story's `Traceability`, and at least one story names a requirement there. A document without the line still passes, because it may have been approved before the question existed; `--draft` warns about it."
 
 INTERFACE_QUESTION = """
 
@@ -156,7 +156,7 @@ Write the kinds separated by commas, or `none`, and nothing else on the line.
 
 ASKING_ABOUT_THE_INTERFACE = """
 
-The first question of discovery is whether people use the application through screens, and of what kind. `SKILL.md`, "The interface question", gives the wording and the options. Record only the kind here. What the screens look like is designed with the user later, so use cases still describe what the system does.
+As soon as the user has said in a sentence what the application is, discovery asks whether people use it through screens, and of what kind. `SKILL.md`, "The interface question", gives the wording and the options. Record only the kind here. What the screens look like is designed with the user later, so use cases still describe what the system does.
 
 ---
 

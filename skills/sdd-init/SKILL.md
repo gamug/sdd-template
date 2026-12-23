@@ -251,7 +251,7 @@ The script verifies:
 - The risk matrix: at least one `RSK-xxx` row, Score = Impact × Probability on 1-3 scales, and a mitigation plan for every score of 6 or more.
 - MoSCoW: every FR and user story has exactly one valid priority, at least one is Must Have, and Won't Have is stated (as a priority or a `Won't Have:` line).
 - Each FR's EARS pattern column matches its statement (WHEN, WHILE, WHERE, IF … THEN, or none for Ubiquitous), and every referenced ID is defined.
-- Interface: when section 1 has a `User interface` line that names a kind, every user story traces to a defined FR and has one valid `Interface` line, and at least one story names a requirement there. A document without the line still passes, because it may have been approved before the question existed; `--draft` warns about it.
+- Interface: when section 1 has a `User interface` line that names a kind, every user story traces to a defined FR and has one valid `Interface` line, each requirement named on that line is also in the story's `Traceability`, and at least one story names a requirement there. A document without the line still passes, because it may have been approved before the question existed; `--draft` warns about it.
 - No template `[...]` placeholders are left outside code (a warning with `--draft`). Links, task boxes, numeric citations (`[1]`, `[1, 2]`, `[1-3]`), and footnotes (`[^1]`) are not placeholders.
 - User approval: an `Approval` section with an approver that is not a template placeholder, real `First approved on` and `Approved on` dates (the first no later than the second), and a content hash on their own lines that matches the current document, and no remaining `UNRESOLVED:` markers (skipped with `--draft`).
 

@@ -545,7 +545,7 @@ def check_interface(content: str, sections, draft: bool):
         return [(FAIL, "More than one 'User interface' line")]
     if PLACEHOLDER_PATTERN.search(lines[0]):
         return [(SKIP, "The 'User interface' line is not filled in yet")]
-    kinds = [kind.strip(" `") for kind in lines[0].split(",")]
+    kinds = [kind.strip(" `") for kind in lines[0].rstrip(" `.").split(",")]
     if [kind.lower() for kind in kinds] == ["none"]:
         return [(PASS, "No user interface")]
     if not all(map(is_interface_kind, kinds)):

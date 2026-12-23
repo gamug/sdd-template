@@ -334,7 +334,7 @@ class DiscoveryTest(unittest.TestCase):
         )
 
     def test_no_interface_needs_no_interface_lines(self):
-        for value in ("none", "`none`", "None"):
+        for value in ("none", "`none`", "None", "none.", "`none`.", "`none.`"):
             product = self.sample.replace(INTERFACE_LINE, "")
             product = product.replace(USER_INTERFACE, f"- **User interface**: {value}\n")
             result = self.validate(self.approved(product))
@@ -343,12 +343,18 @@ class DiscoveryTest(unittest.TestCase):
 
     def test_user_interface_line_must_be_none_or_kinds(self):
         message = "[FAIL] 'User interface' must be 'none', or kinds separated by commas"
-        for value in ("yes", "", "none, web pages"):
+        for value in ("yes", "yes.", "", ".", "none, web pages"):
             with self.subTest(value=value):
                 product = self.with_line(USER_INTERFACE, f"- **User interface**: {value}\n")
                 self.assertFails(self.validate(product), message)
         twice = self.with_line(USER_INTERFACE, USER_INTERFACE * 2)
         self.assertFails(self.validate(twice), "[FAIL] More than one 'User interface' line")
+
+    def test_trailing_period_is_not_part_of_a_kind(self):
+        product = self.with_line(USER_INTERFACE, "- **User interface**: web pages, dashboard.\n")
+        result = self.validate(product)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[PASS] User interface: web pages, dashboard;", result.stdout)
 
     def test_story_interface_lines(self):
         needs_one = "[FAIL] US-001: needs one 'Interface' line: 'none', or FR IDs separated by commas"

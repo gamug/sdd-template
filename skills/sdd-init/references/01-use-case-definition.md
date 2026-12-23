@@ -32,7 +32,7 @@ To keep discovery focused and manageable:
 
 ## Asking About the Interface
 
-The first question of discovery is whether people use the application through screens, and of what kind. `SKILL.md`, "The interface question", gives the wording and the options. Record only the kind here. What the screens look like is designed with the user later, so use cases still describe what the system does.
+As soon as the user has said in a sentence what the application is, discovery asks whether people use it through screens, and of what kind. `SKILL.md`, "The interface question", gives the wording and the options. Record only the kind here. What the screens look like is designed with the user later, so use cases still describe what the system does.
 
 ---
 
