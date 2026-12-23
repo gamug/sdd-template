@@ -92,9 +92,10 @@ MODEL_RULE = (
     "a model name without backticks or |",
 )
 KINDS_RULE = (
-    lambda value: all(isinstance(kind, str) and validate_discovery.is_interface_kind(kind) for kind in value)
+    lambda value: all(isinstance(kind, str) and validate_discovery.is_interface_kind(kind)
+                      and "|" not in kind for kind in value)
     and len({kind.lower() for kind in value}) == len(value),
-    "interface kinds such as web pages, each once, without commas or backticks",
+    "interface kinds such as web pages, each once, without commas, backticks or |",
 )
 VALUE_RULES = {
     "code_git.commit_trailer": TRAILER_RULE,

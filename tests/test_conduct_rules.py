@@ -254,6 +254,11 @@ PLANNING_TIERS_BULLET = "- When `.sdd/constitution.md` has an \"Agent tiers\" se
 
 
 DESIGN_HEADING = "## Interface design"
+# With an interface, a general bullet gains a sentence naming its exception.
+DESIGN_EXCEPTIONS = [
+    ("- Each question stands alone:", " Design decisions under Interface design are the exception: they are always asked one at a time."),
+    ("- Record each answer where it binds:", " Design answers go in `docs/design/decisions.md`."),
+]
 DESIGN_SECTION = """
 
 This section applies to Work Items from `FR-002` onward. A Work Item that had already started when this section was turned on finishes without it. A screen that existed before then needs a screen view only when a later Work Item changes it.
@@ -397,7 +402,7 @@ class ConductRulesTest(unittest.TestCase):
         self.assertEqual(text.count("\n" + bullet + "\n"), 1, bullet)
 
     def test_constitution_bullets(self):
-        text = self.rendered()
+        text = self.rendered(interface="false")
         for heading, bullet in CONSTITUTION_BULLETS:
             with self.subTest(bullet=bullet[:60]):
                 self.assert_once(section(text, heading), bullet)
@@ -427,9 +432,20 @@ class ConductRulesTest(unittest.TestCase):
         disabled = self.rendered(interface="false")
         block = DESIGN_HEADING + section(enabled, DESIGN_HEADING)
         self.assertEqual(enabled.count(block), 1)
-        self.assertEqual(disabled, enabled.replace(block, ""))
+        expected = enabled.replace(block, "")
+        for _, sentence in DESIGN_EXCEPTIONS:
+            self.assertEqual(expected.count(sentence), 1, sentence)
+            expected = expected.replace(sentence, "")
+        self.assertEqual(disabled, expected)
         for text in ("Interface design", "docs/design", "**Interface"):
             self.assertNotIn(text, disabled)
+
+    def test_general_rules_name_the_design_exceptions(self):
+        rules = section(self.rendered(), SDD)
+        for start, sentence in DESIGN_EXCEPTIONS:
+            with self.subTest(bullet=start):
+                bullet = next(b for heading, b in CONSTITUTION_BULLETS if heading == SDD and b.startswith(start))
+                self.assert_once(rules, bullet + sentence)
 
     def test_interface_design_position(self):
         headings = [line for line in self.rendered().split("\n") if line.startswith("## ")]

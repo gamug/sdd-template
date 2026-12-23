@@ -226,6 +226,9 @@ project_structure:  # PRODUCT.md: Dev Environment Setup
   config: {}  # map of <name>: <value>
 naming:  # PRODUCT.md: Use Cases / Functional Requirements
   mappings: {}  # map of <name>: <value>
+ui:  # PRODUCT.md: Executive Summary & Vision
+  has_interface:  # true or false
+  kinds: []  # list (only when ui.has_interface is on) (accepted: interface kinds such as web pages, each once, without commas, backticks or |)
 agent:  # PRODUCT.md: Governance & Workflow
   instruction_file:  # value
   must_exist:  # value
@@ -243,9 +246,6 @@ agents:
     strong:  # value (only when agents.enabled is on) (accepted: a model name without backticks or |)
 long_running:  # PRODUCT.md: Dev Environment Setup
   progress_library:  # value (accepted: a library name without backticks, own code, or none)
-ui:  # PRODUCT.md: Executive Summary & Vision
-  has_interface:  # true or false
-  kinds: []  # list (only when ui.has_interface is on) (accepted: interface kinds such as web pages, each once, without commas or backticks)
 commands:  # PRODUCT.md: Dev Environment Setup
   dependency_install:  # value
   test:  # value
@@ -281,7 +281,7 @@ class ShippedTemplateTest(unittest.TestCase):
         _, required = validate_config.load_template(TEMPLATE)
         self.assertEqual(
             [key for key, spec in required.items() if validate_config.is_switch(spec)],
-            ["agents.enabled", "ui.has_interface"],
+            ["ui.has_interface", "agents.enabled"],
         )
 
     def test_shipped_template_contract(self):
@@ -500,7 +500,7 @@ class LongRunningTest(unittest.TestCase):
 class InterfaceTest(unittest.TestCase):
     SWITCH = "ui.has_interface"
     KINDS = "ui.kinds"
-    ACCEPTED = "interface kinds such as web pages, each once, without commas or backticks"
+    ACCEPTED = "interface kinds such as web pages, each once, without commas, backticks or |"
     PRODUCT_SOURCE = "PRODUCT.md § Executive Summary & Vision"
 
     def issues(self, enabled, kinds):
@@ -552,7 +552,7 @@ class InterfaceTest(unittest.TestCase):
     def test_rejected_kinds(self):
         rejected = (
             ["none"], ["yes"], ["web pages, dashboard"], ["`web pages`"], [" web pages"], ["web pages "],
-            ["web pages", "web pages"], ["web pages", "Web Pages"],
+            ["web pages", "web pages"], ["web pages", "Web Pages"], ["web|pages"],
         )
         for value in rejected:
             with self.subTest(value=value):
