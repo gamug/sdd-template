@@ -649,6 +649,15 @@ class RenderTest(unittest.TestCase):
         self.assertIn("1.10", rendered)
         self.assertEqual(project.run("render", "--verify").returncode, 0)
 
+    def test_constitution_states_the_ci_time_limit(self):
+        project = Project(self)
+        result = project.run("render")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        rendered = read(os.path.join(project.dir, ".sdd", "constitution.md"))
+        section = rendered.split("## Executable commands\n")[1].split("\n## ")[0]
+        self.assertIn("A CI run takes no more than 5 minutes", section)
+        self.assertIn("Exceeding the limit does not by itself block a merge.", section)
+
     def test_rendered_constitution_does_not_reference_the_skill(self):
         # The skill only starts the project; what it generates must stand alone.
         project = Project(self)
