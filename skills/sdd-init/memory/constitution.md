@@ -116,7 +116,8 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 ## Testing and review quality
 
 - Write tests first, and watch each new test fail for the expected reason before writing the code it covers. The pull request names the tests seen failing.
-- In each review round, the reviewer runs mutation checks on the changed behavior: break the code on purpose, confirm that a test fails, then restore every file and confirm the working tree is clean. A mutant that survives becomes a test.
+- In each review round, the reviewer runs at most five mutation checks, aimed at the changed lines: break the code on purpose, confirm that a test fails, then restore every file and confirm the working tree is clean. A mutant that survives becomes a test.
+- Keep review rounds short: for each mutant run only the tests that cover the changed code, and run the full suite once per round. Each pull request gets a new reviewer session with no context from earlier pull requests; later rounds of the same pull request may reuse it.
 - Run the full suite (`{{commands.test}}`) after the last change and before merge. Report any part that ran before a later edit, and never claim a result for a run that did not include the last change.
 
 ## Code and Git
