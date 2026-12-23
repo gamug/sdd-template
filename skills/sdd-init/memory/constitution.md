@@ -118,9 +118,15 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Commit subjects use imperative Conventional Commits syntax with the full FR/WI/Task traceability suffix, enforced by {{quality.commit_hook}}: `type(scope): imperative summary [FR-002][WI-003][TASK-007]`.
 - Integration branch: `{{project.integration_branch}}`; direct commits allowed: {{code_git.direct_commits_to_integration_branch}}.
 - Verify branch freshness before editing.
-- Feature branches are short-lived and pull requests contain isolated, self-contained functional changes.
+- The task is the unit of delivery: one task, one short-lived branch, one pull request that contains only that task's change. Direct commits, where allowed above, never deliver a task.
+- Every pull request gets at least {{review.min_rounds}} review rounds before merge. A round is a review posted as a pull request comment, then a commit that fixes what it found. Each later round also checks that the earlier fixes hold.
+- That number is a minimum: add another round whenever the last one reports a blocker or its fixes are large enough to need a second look.
+- A review comment lists blockers first, then nits, and states what was checked. A comment that only approves is not a review round.
+- Tick the task's checkbox in the pull request that finishes it; the task counts as done when that pull request is merged.
+- `FR-001` initialization tasks are exempt from the delivery and review rules in this section, including the review condition for merging; their required hooks and checks still apply.
 - Unrelated development on an in-flight PR: {{code_git.unrelated_work_on_inflight_pr}}.
-- Required hooks and CI checks must pass before merge.
+- Merge only when every required hook and CI check is green and the last review round reports no blockers and its fixes are included.
+- If a check fails, rerun it at most once before reading its log.
 - Pre-commit and pre-push hooks must run the configured fast quality checks, including secret scanning with `{{quality.secret_scanner}}`. CI must reject detected secrets.
 - Secrets must not be committed; example environment files contain placeholders only.
 - Leave the working tree on the pushed PR branch: {{agent.leave_on_pr_branch}}. Include the complete PR URL in the final handoff.

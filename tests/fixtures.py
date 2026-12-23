@@ -32,6 +32,8 @@ FRAGMENTS = (
 )
 USER_SOURCE = "user, 2026-01-15"
 PLAIN_SCALAR = re.compile(r"^[\w./-]+$")
+# Keys whose value rule rejects the generic sample.
+SAMPLE_VALUES = {"review.min_rounds": "2"}
 
 
 def read(path):
@@ -99,7 +101,7 @@ class Project:
         self.product = read(SAMPLE).replace("\r\n", "\n")
         _, self.required = validate_config.load_template(TEMPLATE)
         self.values = {
-            key: sample_value(spec, "x-" + key.replace(".", "-"))
+            key: SAMPLE_VALUES.get(key, sample_value(spec, "x-" + key.replace(".", "-")))
             for key, spec in self.required.items()
         }
         self.values["governance.ratified"] = "2026-01-15"

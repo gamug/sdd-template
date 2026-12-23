@@ -77,7 +77,12 @@ MAP = "map"
 
 SWITCH_VALUES = ("true", "false")
 # {key: (predicate, accepted_text)} for keys whose active value is restricted.
-VALUE_RULES = {}
+VALUE_RULES = {
+    "review.min_rounds": (
+        lambda value: re.fullmatch(r"[1-9][0-9]*", value) is not None and int(value) >= 2,
+        "an integer of 2 or more",
+    ),
+}
 
 # Where the discovery workflow records each top-level decision.
 SOURCE_HINTS = {
@@ -89,6 +94,7 @@ SOURCE_HINTS = {
     "commands": "Dev Environment Setup",
     "quality": "Governance & Workflow",
     "code_git": "Governance & Workflow",
+    "review": "Governance & Workflow",
     "known_constraints": "Risk Assessment / Architecture Decision Records",
     "domain_sections": "Use Cases / Functional Requirements / ADRs",
     "governance": "Governance & Workflow",
@@ -698,6 +704,8 @@ def describe(key, spec) -> str:
         ) + ")"
     if is_switch(spec):
         return " or ".join(SWITCH_VALUES) + optional
+    if key in VALUE_RULES:
+        optional += f" (accepted: {VALUE_RULES[key][1]})"
     if spec["kind"] == SCALAR:
         return f"value{optional}"
     fields = ", ".join(spec["fields"])

@@ -146,7 +146,7 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 
 ## 8. Governance & Workflow
 
-- **Version control**: integration branch `main`; no direct commits to it. Unrelated work on an in-flight pull request goes to a new branch after asking the user.
+- **Version control**: integration branch `main`; no direct commits to it. Unrelated work on an in-flight pull request goes to a new branch after asking the user. Every pull request gets at least 2 review rounds before merge.
 - **Commits**: Conventional Commits, enforced by `commitizen`; hooks and CI scan for secrets with `gitleaks`.
 - **CI**: `.github/workflows/validators.yml` (inherited from the template) also runs `ruff check`, `ruff format --check`, `mypy`, and `pytest -q`, in that order.
 - **Tool configuration**: `pyproject.toml` is the single configuration for `ruff`, `mypy`, and `pytest`; tests mirror `src/` under `tests/` and stay hermetic.
@@ -162,4 +162,4 @@ Impact and Probability use 1 (Low) to 3 (High); Score = Impact × Probability. A
 - **Approved by**: Product Owner (example)
 - **First approved on**: 2026-01-15
 - **Approved on**: 2026-01-15
-- **Approved content**: `sha256:887bfc89d3a5896d56e2e950b3c6fedcc47f0b6a6177fc96c674fce8a40ef819`
+- **Approved content**: `sha256:fe639254b9f474fada17bf78082aecdbbcc4d178170f1d562641d37a78de2526`
