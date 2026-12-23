@@ -62,6 +62,7 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - A Work Item in both files, or finished but still in `.sdd/TASKS.md`, is a defect. CI enforces this with `scripts/validate_sdd.py tracking`. A closed Work Item is not reopened: further work gets a new Work Item.
 - Material ambiguity and scope changes are resolved in the SDD artifacts before implementation relies on them.
 - SDD acceptance criteria should use a consistent executable form such as GIVEN-WHEN-THEN where applicable.
+- Before writing the plan of a Work Item, audit what already exists with a read-only pass that changes no files. The plan and its tasks cover only the gaps the audit found.
 
 ## Architecture decisions
 
@@ -104,6 +105,12 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - This project also requires approval for every item below, in addition to the list above: {{#each agent.scope_expansion_requires_approval}}
   - {{this}} {{/each}}
 - No choice is silent, however small: list every choice the documents do not state under `Choices the documents do not state` in the pull request description, or in the handoff when there is no pull request, so the user can overturn it. Write `None` when there are none.
+- A permission covers exactly what the user named: the action, the target, the purpose, and any time limit. It never extends to a similar case. Record a standing permission, with its date and limits, in the agent instruction file. The value of a secret never appears there, or in output, logs, cache files, or commits.
+- Data sent to an outside service is limited to what an `Accepted` ADR lists for that service. Requests never carry the user's name, email, or project details, in headers, URLs, or payloads, unless that ADR lists them; a client identifies itself with a generic name. The project's repository host and package registries, used as this constitution requires, are not outside services under this rule for what that use itself needs; no other personal details are added.
+- Every upload needs the user's explicit approval, every time; a standing permission does not cover it. An upload is publishing or transferring a file or artifact to a place outside the project repository. Pushing branches and working on pull requests in that repository, as this constitution requires, is not an upload.
+- Stop only processes you started, identified by task or process ID, unless the user asks you to stop another.
+- When a hook, plugin, or tool rewrites a prompt you send to another agent, do not use the rewritten text: resend the original unchanged and tell the user. If it is rewritten again, stop and ask. This never justifies bypassing a hook that blocks an action.
+- Edit files so that encoding and line endings are preserved: text stays UTF-8, untouched lines keep their line endings, and the diff shows only the intended lines.
 - Update all affected product, SDD, configuration, constitution, template, automation, CI, and contributor artifacts when implementation changes their documented state.
 - Never fabricate repository state, and never weaken, disable, or delete tests, static-analysis rules, checks, or SDD artifacts to obtain a passing result.
 
@@ -113,6 +120,8 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - Validate external inputs at trust boundaries.
 - Schema changes are migration-driven and require explicit scope approval.
 - Time, ordering, retries, idempotency, and data provenance are explicit where applicable.
+- Pin every external input by version or hash and keep a local copy outside Git. Never commit raw third-party input files; test fixtures are small and built from invented data.
+- Where the project generates files or data, a rerun on the same pinned inputs gives byte-identical output. Tests prove it by rerunning with a different hash seed (where the language has one), working folder, and line-ending setting. An exception needs the user's approval and is recorded in `.sdd/PLAN.md` with the parts that may differ.
 - Failures are observable and are never silently converted to successful results.
 - Where the project makes external network calls, database queries, or system-process calls, each uses explicit timeouts, resource limits, circuit breakers, and bounded retries with exponential backoff.
 - Where the project exposes external or inter-service interfaces, they use strict, versioned schemas such as OpenAPI, gRPC/Protobuf, or JSON Schema before implementation.
@@ -144,6 +153,8 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 - In each review round, the reviewer runs at most five mutation checks, aimed at the changed lines: break the code on purpose, confirm that a test fails, then restore every file and confirm the working tree is clean. A mutant that survives becomes a test.
 - Keep review rounds short: for each mutant run only the tests that cover the changed code, and run the full suite once per round. Each pull request gets a new reviewer session with no context from earlier pull requests; later rounds of the same pull request may reuse it.
 - Run the full suite (`{{commands.test}}`) after the last change and before merge. Report any part that ran before a later edit, and never claim a result for a run that did not include the last change.
+- When every item of a kind must have a test, add a guard test that lists the items from the code and fails when one has no test. Do not rely on a checklist.
+- Where a task converts, imports, or generates data, its acceptance includes a run on the real pinned inputs, not only on fixtures. Commit the run's report: the command, the input versions or hashes, the counts, and the result, without raw third-party records or secrets. When a real run is not possible, the task is not accepted until the user decides how to proceed.
 
 ## Code and Git
 
