@@ -23,7 +23,7 @@ The template is based on these principles:
 - **Long processes can stop and resume.** Anything that can take more than one minute shows its progress, continues where it stopped, and never leaves a half-written file.
 - **CI stays under 5 minutes.** When a run takes longer, the agent reports it with options and the developer chooses.
 - **Screens are designed before they are coded.** A project with an interface gets HTML pages that the user approves first. CI checks the pages and the recorded approvals by reading files only; review confirms that an approval is real and that the code follows the pages.
-- **Agent tiers are optional.** A project can have cheaper models do routine work and the strongest one decide. This has not been tried in a real project yet.
+- **Agent tiers are optional.** A project can have cheaper models do routine work and the strongest one decide. It has been used in one real project, where it worked well; the savings have not been measured.
 - **Forks specialize the template rather than weakening it.** Project choices must be reflected consistently in the configuration, rendered constitution, SDD artifacts, automation, and contributor documentation.
 
 ## What this repository contains
@@ -168,7 +168,7 @@ v2.0.0 adds required configuration keys, so `validate_config.py check` and `rend
 2. Take the new skill. The second command overwrites any edit of yours in that folder:
 
    ```bash
-   git fetch https://github.com/gamug/sdd-template refs/tags/v2.0.0
+   git fetch https://github.com/gamug/sdd-template refs/tags/v2.0.1
    git checkout FETCH_HEAD -- skills/sdd-init
    ```
 

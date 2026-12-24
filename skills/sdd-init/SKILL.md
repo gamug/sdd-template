@@ -179,7 +179,7 @@ The check fails on missing or empty keys, sources that are malformed or cite a s
 
 `agents.enabled` decides whether the project's Work Items are designed and reviewed by agents on three model tiers. First show the user all of the following, in the user's language:
 
-- **Status**: this is a design that has not been tried yet. No project has measured whether it saves money or improves the code.
+- **Status**: this design has been used in one real project, where it worked well. No project has measured whether it saves money or improves the code.
 - **Tiers**:
 
 | Tier | Typical use | What it needs |

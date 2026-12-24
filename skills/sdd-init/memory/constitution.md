@@ -117,7 +117,7 @@ Governing principles for **{{project.name}}** under a specification-driven devel
 {{#if agents.enabled}}
 ## Agent tiers
 
-This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not use it. A Work Item that had already started when this section was turned on finishes without it. It is a design that has not been validated in practice yet, and the cost lines below are the evidence for keeping, changing, or turning it off. It uses cheaper models for routine work and the strongest one for critical decisions. When two designs tie, the cheaper one wins.
+This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not use it. A Work Item that had already started when this section was turned on finishes without it. It is a recent design whose cost and effect on the code have not been measured, and the cost lines below are the evidence for keeping, changing, or turning it off. It uses cheaper models for routine work and the strongest one for critical decisions. When two designs tie, the cheaper one wins.
 
 | Tier | Model | Used for |
 | :--- | :--- | :--- |
