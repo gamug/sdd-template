@@ -64,7 +64,7 @@ class ReadmeTest(unittest.TestCase):
     def test_upgrade_takes_a_release_and_adds_both_gates(self):
         steps = part(self.text, "### Upgrading a v1 fork to v2")
         for phrase in (
-            "git fetch https://github.com/gamug/sdd-template refs/tags/v2.0.0\n",
+            "git fetch https://github.com/gamug/sdd-template refs/tags/v2.0.1\n",
             "git checkout FETCH_HEAD -- skills/sdd-init\n",
             "Never run `scaffold --force`",
             "- `quality.ci_gate_order`: add `python scripts/validate_sdd.py tracking` and `python scripts/validate_sdd.py design`.",

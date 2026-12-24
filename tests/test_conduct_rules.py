@@ -178,7 +178,7 @@ TIERS_HEADING = "## Agent tiers"
 TIER_VALUES = ("x-agents-tiers-cheap", "x-agents-tiers-medium", "x-agents-tiers-strong")
 AGENT_TIERS = """
 
-This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not use it. A Work Item that had already started when this section was turned on finishes without it. It is a design that has not been validated in practice yet, and the cost lines below are the evidence for keeping, changing, or turning it off. It uses cheaper models for routine work and the strongest one for critical decisions. When two designs tie, the cheaper one wins.
+This section applies to Work Items from `FR-002` onward; `FR-001` tasks do not use it. A Work Item that had already started when this section was turned on finishes without it. It is a recent design whose cost and effect on the code have not been measured, and the cost lines below are the evidence for keeping, changing, or turning it off. It uses cheaper models for routine work and the strongest one for critical decisions. When two designs tie, the cheaper one wins.
 
 | Tier | Model | Used for |
 | :--- | :--- | :--- |
@@ -216,7 +216,7 @@ AGENT_TIERS_QUESTION = """
 
 `agents.enabled` decides whether the project's Work Items are designed and reviewed by agents on three model tiers. First show the user all of the following, in the user's language:
 
-- **Status**: this is a design that has not been tried yet. No project has measured whether it saves money or improves the code.
+- **Status**: this design has been used in one real project, where it worked well. No project has measured whether it saves money or improves the code.
 - **Tiers**:
 
 | Tier | Typical use | What it needs |
